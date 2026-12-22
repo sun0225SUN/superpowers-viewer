@@ -1,1 +1,1 @@
-export { HomePage as default } from '@/_pages/home'
+export { DashboardPage as default } from '@/_pages/dashboard'

@@ -1,0 +1,13 @@
+$ bunx playwright test tests/preview-stream.spec.ts
+Running 3 tests using 1 worker
+[32m  ✓[0m [chromium] › renders pipeline stages (412ms)
+[32m  ✓[0m [chromium] › expands failed step log by default (289ms)
+[31m  ✘ [chromium] › receives SSE connected event within 5000ms (5012ms)[0m
+
+[1;31m  Error: expect(received).toBe(expected)[0m
+  Expected: "connected"
+  Received: "reconnecting"
+      at tests/preview-stream.spec.ts:44:21
+
+[31m  1 failed[0m, [32m2 passed[0m (5.7s)
+Process exited with code 1

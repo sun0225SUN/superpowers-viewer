@@ -1,0 +1,6 @@
+[36m[05:11:06][0m 生成可执行任务清单
+  1. 路径安全与工作区读写层（含单测）
+  2. SSE 实时监听与 API 路由
+  3. GitHub Actions 阶段图 + 折叠日志视图
+  4. 零依赖 CLI 工具 scripts/sp-log.mjs
+[32m✓[0m 输出产物：artifacts/execution-plan.md

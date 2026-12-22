@@ -1,0 +1,14 @@
+$ bun run test
+[32m ✓ [0msrc/shared/lib/ansi/ansi.test.ts (2 tests) 4ms
+[32m ✓ [0msrc/entities/workflow/lib/path-safety.test.ts (3 tests) 6ms
+[32m ✓ [0msrc/entities/workflow/lib/parsers.test.ts (3 tests) 8ms
+[32m ✓ [0mscripts/sp-log.test.ts (2 tests) 142ms
+[1;32m Test Files  7 passed (7)[0m
+[1;32m      Tests  42 passed (42)[0m
+
+$ bun run lint
+Checked 34 files in 18ms. No fixes applied.
+
+$ bun run build
+[32m✓[0m Compiled successfully in 2.4s
+[32m✓[0m Route (app) verified — exit code 0

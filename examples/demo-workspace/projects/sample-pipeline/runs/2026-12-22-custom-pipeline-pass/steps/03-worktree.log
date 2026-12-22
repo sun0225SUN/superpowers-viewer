@@ -1,0 +1,4 @@
+$ git worktree add worktrees/sample-pipeline/feat-actions-log-viewer -b feat/actions-log-viewer main
+Preparing worktree (new branch 'feat/actions-log-viewer')
+HEAD is now at a1c4092 docs: define commit and branch workflows
+[32m✓[0m 依赖检查完成，工作区隔离就绪

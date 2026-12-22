@@ -1,0 +1,50 @@
+{
+  "id": "sample-pipeline",
+  "name": "示例流水线 · Sample Pipeline",
+  "description": "内置只读示例工作区：展示自定义阶段、多工具日志（ANSI 彩色输出）与 Markdown 产物预览。",
+  "defaultBranch": "main",
+  "stages": [
+    {
+      "key": "triage",
+      "label": "需求澄清",
+      "order": 1,
+      "description": "明确边界、风险和验收标准"
+    },
+    {
+      "key": "plan",
+      "label": "任务拆解",
+      "order": 2,
+      "description": "生成可执行任务清单与验证命令"
+    },
+    {
+      "key": "worktree",
+      "label": "隔离工作区",
+      "order": 3,
+      "description": "创建独立分支与 worktree"
+    },
+    {
+      "key": "execute",
+      "label": "多工具执行",
+      "order": 4,
+      "description": "Codex / Grok Build 分步实现"
+    },
+    {
+      "key": "review",
+      "label": "审查门禁",
+      "order": 5,
+      "description": "Spec 达标性与代码质量审查"
+    },
+    {
+      "key": "verify",
+      "label": "回归验证",
+      "order": 6,
+      "description": "单测、类型检查与构建实跑证据"
+    },
+    {
+      "key": "accept",
+      "label": "验收交付",
+      "order": 7,
+      "description": "合并分支并输出最终摘要"
+    }
+  ]
+}

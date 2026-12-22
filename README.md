@@ -1,123 +1,102 @@
-# starter
+# superpowers-viewer
 
-基于 Next.js App Router 的前端应用。代码按 [Feature-Sliced Design](https://feature-sliced.design) v2.1 组织，Next.js 接法见 [Usage with Next.js](https://fsd.how/docs/guides/tech/with-nextjs/)。Next.js 路由在仓库根目录的 `app/`。FSD 的 app、pages 层写成 `src/_app`、`src/_pages`。
+纯本地、无数据库、无登录的 **GitHub Actions / PaaS 构建日志风格** 研发流水线可视化面板。
 
-Agent 在改代码时从 [`AGENTS.md`](AGENTS.md) 进入，按主题阅读 [`docs/agent/`](docs/agent/)。
+> **定位说明**：本项目用于可视化你自己的定制多工具研发流水线（Codex、Grok Build、Otty、Git、测试与审查脚本等）。所有项目配置、运行状态、步骤日志与产物均收敛在本仓库的 `workspace/` 目录下，**不会扫描外部代码仓库，也不会耦合或读取原版 `obra/superpowers` 的目录约定**。
 
-## 分支
-
-`main` 是前端模板，也是三个功能分支的共同基线。`with-full-stack` 和 `with-blog` 直接从 `main` 派生。`with-better-auth` 从 `with-full-stack` 派生，共享数据库和 tRPC 实现。
-
-| 分支               | 包含                                                                  |
-| ------------------ | --------------------------------------------------------------------- |
-| `main`             | Next.js、Tailwind CSS、shadcn/ui、next-intl                           |
-| `with-full-stack`  | `main`，加上 Drizzle、PostgreSQL、tRPC、TanStack React Query          |
-| `with-better-auth` | `with-full-stack`，加上 Better Auth 邮箱及 OAuth 登录和受保护的控制台 |
-| `with-blog`        | `main`，加上 Qino 和 MDX 博客                                         |
-
-公共改动先提交到 `main`。更新本地 `main` 后，先 rebase 全栈分支，再把登录分支的专属提交移到新版全栈分支上。博客分支直接 rebase 到 `main`。
-
-```bash
-old_full_stack=$(git rev-parse with-full-stack)
-git switch with-full-stack
-git rebase main
-git switch with-better-auth
-git rebase --onto with-full-stack "$old_full_stack"
-git switch with-blog
-git rebase main
-```
-
-## 从分支开始
-
-选一条分支当模板，用它的代码作为新项目的起点。把 `with-better-auth` 换成上表里的分支名。
-
-```bash
-mkdir /path/to/new-project && cd /path/to/new-project
-git init -b main
-git remote add origin git@github.com:sun0225SUN/<新仓库>.git
-
-git fetch git@github.com:sun0225SUN/starter.git with-better-auth
-git checkout -B main FETCH_HEAD
-git push -u origin main
-```
-
-新项目目录已经是 git 仓库时，从 `git fetch` 开始。`origin` 指向新项目仓库。远程 `main` 上已有提交时，这次 `git push` 会被拒绝。
-
-## 技术栈
-
-- Next.js 16、React 19、TypeScript
-- Bun
-- next-intl（`en` 为默认语言，不带前缀；`zh` 使用 `/zh`）
-- Tailwind CSS 4、shadcn/ui
-- Zustand
-- Biome、Lefthook、czg、Vitest
-
-## 开发
+## 快速开始
 
 ```bash
 bun install
-cp .env.example .env.local
-# 生产环境再填 NEXT_PUBLIC_UMAMI_HOST 和 NEXT_PUBLIC_UMAMI_WEBSITE_ID
-bun dev
+bun run dev
 ```
 
-开发服务器默认在 [http://localhost:3000](http://localhost:3000)。
+启动后访问 `http://localhost:3000`（默认中文，支持右上角切换中/英文与浅色/深色主题）。
 
-```bash
-bun run build
-bun run lint
-bun run format
-bun run test
-```
+## 本地工作区结构
 
-提交标题使用英文，格式为 `:sparkles: feat(scope): subject`，最多 50 字符。正文用英文项目符号说明行为变化和验证。完整的格式、拆分和 Agent 提交流程见 [提交约束](docs/agent/commit.md)。手动提交时可运行 `bun cz`。Lefthook 会格式化已暂存文件、用 Commitlint 校验提交信息，并在推送前运行单元测试。
+真实本地运行保存在 `workspace/`（已加入 `.gitignore`，不污染 Git）；同时内置了只读的 `examples/demo-workspace/` 示例数据，界面中以 **本地 / 示例** 标签明确区分。
 
-## 目录
+可通过环境变量 `FLOW_VIEWER_WORKSPACE`（或 `SP_VIEWER_WORKSPACE`）覆盖本地工作区路径。
 
 ```text
-app/                       Next.js 路由，只做组合和框架入口
-proxy.ts                   Next.js 代理
-messages/                  文案目录，由 next-intl 直接加载
-src/_app/                  FSD app：provider、全局样式、全应用的路由和 i18n
-src/_pages/<slice>/        一个路由对应一个切片
-src/widgets/<slice>/       跨页面复用的大块界面
-src/features/<slice>/      复用的用户动作
-src/entities/<slice>/      业务实体
-src/shared/                不含产品行为的基础代码
+workspace/
+└── projects/
+    └── <project-slug>/
+        ├── project.json                  # 可选：项目名称、自定义阶段列表、关联仓库路径元信息
+        └── runs/
+            └── <run-id>/
+                ├── status.json           # 运行与步骤状态（原子写入）
+                ├── steps/
+                │   └── <step-id>.log     # 步骤日志（支持 ANSI 彩色与关键词筛选）
+                └── artifacts/
+                    └── <name>.md         # 产物文档（Markdown / Diff / Text 安全预览）
 ```
 
-层从上到下是 `_app`、`_pages`、`widgets`、`features`、`entities`、`shared`。文件只能引用自己所在的切片，以及更低的层。同一层的切片互不引用。`_app` 和 `shared` 没有切片，里面的 segment 可以互相引用。
+### 自定义阶段（Flexible Stages）
 
-切片对外只通过 `index.ts`。切片内部用相对路径引用具体文件。`shared/ui` 和 `shared/lib` 按组件或主题各自提供公开 API，例如 `@/shared/ui/button`。
+每个项目可以在 `project.json` 或单次运行的 `status.json` 里定义任意阶段（例如 `triage`、`plan`、`worktree`、`execute`、`review`、`verify`、`e2e`、`accept`、`ship` 等）；未显式配置时，面板会按 `steps[].stage` 出现顺序动态生成阶段流水线图。
 
-常用 segment：
+## 使用 `scripts/sp-log.mjs` 写入真实运行
 
-| Segment  | 内容                          |
-| -------- | ----------------------------- |
-| `ui`     | 界面                          |
-| `model`  | 类型、schema、store、业务逻辑 |
-| `api`    | 请求与数据映射                |
-| `lib`    | 该切片内部使用的库代码        |
-| `config` | 配置和功能开关                |
+零外部依赖的 Node CLI，任何 Agent 或终端脚本都可直接调用（`status.json` 采用临时文件 + 原子 `rename` 写入，配合 SSE 自动刷新面板）：
 
-不使用 `processes` 层，也不把 `components`、`hooks`、`utils`、`types` 当作 segment 名。
+```bash
+# 1. 初始化一次流水线运行
+node scripts/sp-log.mjs init \
+  --project ai-fmv \
+  --run 2026-12-22-subtree-fix \
+  --title "修复子树导出与回归验证" \
+  --branch test \
+  --actor "Codex + Git"
 
-新增模块直接放进对应的层。分层约束写在 [`docs/agent/architecture.md`](docs/agent/architecture.md)。
+# 2. 开始一个自定义阶段步骤
+node scripts/sp-log.mjs start \
+  --project ai-fmv \
+  --run 2026-12-22-subtree-fix \
+  --step 01-verify \
+  --stage verify \
+  --stage-label "回归验证" \
+  --title "运行 Vitest 与 Biome" \
+  --tool vitest
 
-## 贡献者
+# 3. 追加日志（支持 --text 或管道 stdin）
+node scripts/sp-log.mjs append \
+  --project ai-fmv \
+  --run 2026-12-22-subtree-fix \
+  --step 01-verify \
+  --text "PASS 532 tests"
 
-<!-- readme: collaborators,contributors -start -->
-<table>
-	<tbody>
-		<tr>
-            <td align="center">
-                <a href="https://github.com/sun0225SUN">
-                    <img src="https://avatars.githubusercontent.com/u/79169717?v=4" width="100;" alt="sun0225SUN"/>
-                    <br />
-                    <sub><b>Guoqi Sun</b></sub>
-                </a>
-            </td>
-		</tr>
-	<tbody>
-</table>
-<!-- readme: collaborators,contributors -end -->
+# 4. 挂载 Markdown/Diff 产物（可选）
+node scripts/sp-log.mjs attach-artifact \
+  --project ai-fmv \
+  --run 2026-12-22-subtree-fix \
+  --step 01-verify \
+  --name report.md \
+  --text "# 验证报告\n\n- [x] Vitest 全部通过"
+
+# 5. 结束步骤与整条运行
+node scripts/sp-log.mjs finish \
+  --project ai-fmv \
+  --run 2026-12-22-subtree-fix \
+  --step 01-verify \
+  --status pass \
+  --exit-code 0 \
+  --summary "532 tests passed"
+
+node scripts/sp-log.mjs run-status \
+  --project ai-fmv \
+  --run 2026-12-22-subtree-fix \
+  --status pass \
+  --summary "全部验证通过"
+```
+
+## 常用开发命令
+
+```bash
+bun run lint        # Biome 检查
+bun run format      # Biome 自动格式化
+bun run test        # Vitest 单元测试
+bunx tsc --noEmit   # TypeScript 类型检查
+bun run build       # Next.js 生产构建
+```

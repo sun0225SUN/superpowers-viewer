@@ -1,0 +1,90 @@
+{
+  "id": "2026-12-22-e2e-regression-fail",
+  "title": "端到端回归排查：预览路由超时阻断发布",
+  "branch": "fix/preview-timeout",
+  "worktree": "worktrees/sample-pipeline/fix-preview-timeout",
+  "commitRange": "e94b81f..f12d004",
+  "trigger": "cli",
+  "actor": "Grok Build + Otty",
+  "status": "fail",
+  "startedAt": "2026-12-22T06:02:00.000Z",
+  "endedAt": "2026-12-22T06:05:18.000Z",
+  "summary": "e2e 阶段失败（exit 1）：预览接口在冷启动后超过 5000ms 未返回，后续发布门禁自动阻塞。",
+  "tags": ["demo", "e2e", "needs-attention"],
+  "stages": [
+    {
+      "key": "triage",
+      "label": "问题定位",
+      "order": 1
+    },
+    {
+      "key": "execute",
+      "label": "最小修复",
+      "order": 2
+    },
+    {
+      "key": "e2e",
+      "label": "端到端验证",
+      "order": 3
+    },
+    {
+      "key": "ship",
+      "label": "发布门禁",
+      "order": 4
+    }
+  ],
+  "steps": [
+    {
+      "id": "01-triage",
+      "stage": "triage",
+      "title": "复现冷启动超时日志",
+      "tool": "otty",
+      "status": "pass",
+      "startedAt": "2026-12-22T06:02:00.000Z",
+      "endedAt": "2026-12-22T06:02:45.000Z",
+      "durationMs": 45000,
+      "exitCode": 0,
+      "summary": "锁定超时发生在并发拉取大日志分段时。",
+      "logFile": "steps/01-triage.log"
+    },
+    {
+      "id": "02-fix",
+      "stage": "execute",
+      "title": "调整日志读取上限并补充超时保护",
+      "tool": "grok-build",
+      "status": "pass",
+      "startedAt": "2026-12-22T06:02:45.000Z",
+      "endedAt": "2026-12-22T06:04:05.000Z",
+      "durationMs": 80000,
+      "exitCode": 0,
+      "commitRange": "e94b81f..f12d004",
+      "summary": "加入 512KB 读取截断保护与 AbortController。",
+      "logFile": "steps/02-fix.log"
+    },
+    {
+      "id": "03-e2e",
+      "stage": "e2e",
+      "title": "执行 Playwright 预览回归",
+      "tool": "playwright",
+      "status": "fail",
+      "startedAt": "2026-12-22T06:04:05.000Z",
+      "endedAt": "2026-12-22T06:05:15.000Z",
+      "durationMs": 70000,
+      "exitCode": 1,
+      "summary": "1 failed (preview-stream.spec.ts:44) — Expected SSE connected event within 5000ms.",
+      "logFile": "steps/03-e2e.log"
+    },
+    {
+      "id": "04-ship-gate",
+      "stage": "ship",
+      "title": "等待回归修复后放行发布",
+      "tool": "review",
+      "status": "blocked",
+      "startedAt": "2026-12-22T06:05:15.000Z",
+      "endedAt": "2026-12-22T06:05:18.000Z",
+      "durationMs": 3000,
+      "summary": "前置阶段 e2e 失败，自动阻断发布，需修复后重跑。",
+      "logFile": "steps/04-ship-gate.log"
+    }
+  ]
+}

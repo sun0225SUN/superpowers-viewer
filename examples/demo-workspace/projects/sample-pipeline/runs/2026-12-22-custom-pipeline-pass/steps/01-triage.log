@@ -1,0 +1,4 @@
+[36m[05:10:01][0m 启动需求澄清（custom stage: triage）
+[32m✓[0m 确认架构约束：纯本地文件系统，无数据库、无登录
+[32m✓[0m 确认工作区边界：仅读写 workspace/projects/<slug>/runs/<run-id>/
+[32m✓[0m 输出产物：artifacts/spec-brief.md

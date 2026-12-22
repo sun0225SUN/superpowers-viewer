@@ -1,35 +1,124 @@
 {
   "site": {
-    "name": "Starter",
-    "title": "Starter",
-    "description": "A Next.js starter with English and Chinese, light and dark themes, and a command palette."
-  },
-  "commandMenu": {
-    "placeholder": "Search commands…",
-    "empty": "No results found",
-    "suggestions": "Suggestions",
-    "pages": "Pages",
-    "command": "Command",
-    "page": "Page",
-    "toggleLight": "Switch to light mode",
-    "toggleDark": "Switch to dark mode",
-    "switchTo": "Switch to {language}",
-    "home": "Home",
-    "open": "Open",
-    "actions": "Actions",
-    "close": "Close command menu"
+    "name": "superpowers-viewer",
+    "title": "superpowers-viewer · Local Pipeline Log Viewer",
+    "description": "Local-first, zero-database GitHub Actions-style pipeline and build log viewer."
   },
   "language": {
-    "language": "Language",
-    "en": "English",
-    "zh": "简体中文"
+    "zh": "中文",
+    "en": "EN",
+    "switchTo": "Switch language",
+    "language": "Switch language"
   },
-  "home": {
-    "clickMe": "Click me"
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggle": "Toggle theme"
   },
-  "bear": {
-    "aroundHere": "{count} around here ...",
-    "oneUp": "one up",
-    "removeAll": "remove all bears"
+  "commandMenu": {
+    "placeholder": "Type a command or navigate...",
+    "empty": "No matching results",
+    "navigation": "Navigation",
+    "settings": "Settings",
+    "home": "Pipeline Dashboard",
+    "toggleTheme": "Toggle light/dark theme",
+    "switchLanguage": "Switch language",
+    "hint": "Command Menu",
+    "close": "Close command menu",
+    "suggestions": "Suggestions",
+    "toggleLight": "Switch to light theme",
+    "toggleDark": "Switch to dark theme",
+    "command": "Command",
+    "switchTo": "Switch to {language}",
+    "pages": "Pages",
+    "page": "Page",
+    "open": "Open",
+    "actions": "Actions"
+  },
+  "status": {
+    "all": "All",
+    "queued": "Queued",
+    "pending": "Pending",
+    "running": "Running",
+    "pass": "Pass",
+    "fail": "Fail",
+    "blocked": "Blocked",
+    "skipped": "Skipped",
+    "canceled": "Canceled"
+  },
+  "source": {
+    "all": "All Sources",
+    "local": "Local",
+    "demo": "Demo"
+  },
+  "topBar": {
+    "subtitle": "Local Custom Pipeline · Actions View",
+    "live": "Live",
+    "paused": "Paused",
+    "reconnecting": "Reconnecting",
+    "refresh": "Refresh",
+    "newProject": "New Project",
+    "workspaceDir": "Workspace Dir"
+  },
+  "sidebar": {
+    "projects": "Projects",
+    "allProjects": "All Projects",
+    "searchPlaceholder": "Search title, branch, tag...",
+    "runsCount": "{count} runs",
+    "emptyTitle": "No matching runs",
+    "emptyDesc": "Record a local run with scripts/sp-log.mjs or switch to Demo to explore sample runs.",
+    "stepsProgress": "{passed}/{total} steps"
+  },
+  "detail": {
+    "selectPrompt": "Select a pipeline run from the sidebar to inspect stages and build logs",
+    "pipelineStages": "Pipeline Stages",
+    "stepsTitle": "Step Execution Logs",
+    "expandAll": "Expand All",
+    "collapseAll": "Collapse All",
+    "branch": "Branch",
+    "worktree": "Worktree",
+    "commitRange": "Commit Range",
+    "actor": "Actor",
+    "duration": "Duration",
+    "updatedAt": "Updated",
+    "noSummary": "No summary recorded",
+    "noSteps": "This run has no steps yet.",
+    "cliHintTitle": "Record local runs via CLI"
+  },
+  "step": {
+    "logsTab": "Logs",
+    "artifactsTab": "Artifacts ({count})",
+    "searchLogs": "Filter log lines...",
+    "matches": "{count} matched",
+    "wrap": "Wrap",
+    "liveTail": "Live Tail",
+    "copy": "Copy",
+    "copied": "Copied",
+    "download": "Download",
+    "emptyLog": "No log output yet.",
+    "loadingLog": "Loading log...",
+    "loadingArtifact": "Loading artifact...",
+    "truncatedBanner": "Log exceeds 512 KB. Showing tail output only ({bytes} bytes total).",
+    "exitCode": "exit {code}"
+  },
+  "newProject": {
+    "title": "Create Local Workspace Project",
+    "description": "Project metadata and run logs live strictly inside workspace/projects/<slug>/ without touching external repos.",
+    "slugLabel": "Project Slug",
+    "slugPlaceholder": "e.g. ai-fmv",
+    "nameLabel": "Display Name",
+    "namePlaceholder": "e.g. AI-FMV Delivery Pipeline",
+    "descLabel": "Description (optional)",
+    "descPlaceholder": "Notes on this project's custom workflow",
+    "repoPathLabel": "Repo Path (metadata only, never scanned or modified)",
+    "repoPathPlaceholder": "e.g. /Users/guoqisun/Developer/jz/ai-fmv",
+    "branchLabel": "Default Branch (optional)",
+    "branchPlaceholder": "e.g. test or main",
+    "stagesLabel": "Custom Stages (comma-separated, optional)",
+    "stagesPlaceholder": "triage, plan, worktree, execute, review, verify, accept",
+    "cancel": "Cancel",
+    "create": "Create Project",
+    "creating": "Creating..."
   }
 }

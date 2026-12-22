@@ -17,3 +17,11 @@ Read the file for the task before changing code. The Next.js block above stays i
 | Commits      | [docs/agent/commit.md](docs/agent/commit.md)             |
 | Tests        | [docs/agent/testing.md](docs/agent/testing.md)           |
 | Architecture | [docs/agent/architecture.md](docs/agent/architecture.md) |
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

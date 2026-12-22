@@ -1,0 +1,5 @@
+[1m=== Review Checklist ===[0m
+[32m[PASS][0m Spec 达标：支持自定义阶段，不耦合外部仓库目录
+[32m[PASS][0m 安全性：ANSI 与 Markdown 均为纯 React AST 渲染，零 dangerouslySetInnerHTML
+[32m[PASS][0m 路径防护：所有 log / artifact 读取均通过 resolveSafePath 校验
+[32m✓[0m Verdict: Approved (0 Critical, 0 Important)

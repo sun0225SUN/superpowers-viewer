@@ -1,35 +1,124 @@
 {
   "site": {
-    "name": "Starter",
-    "title": "Starter",
-    "description": "一个 Next.js 起步项目，包含中英文、浅色和深色主题，以及命令面板。"
-  },
-  "commandMenu": {
-    "placeholder": "搜索命令…",
-    "empty": "没有匹配的结果",
-    "suggestions": "建议",
-    "pages": "页面",
-    "command": "命令",
-    "page": "页面",
-    "toggleLight": "切换到浅色模式",
-    "toggleDark": "切换到深色模式",
-    "switchTo": "切换到 {language}",
-    "home": "首页",
-    "open": "打开",
-    "actions": "操作",
-    "close": "关闭命令菜单"
+    "name": "superpowers-viewer",
+    "title": "superpowers-viewer · 本地流水线日志面板",
+    "description": "纯本地、无数据库的 GitHub Actions 风格多工具研发流水线与构建日志可视化面板。"
   },
   "language": {
-    "language": "语言",
-    "en": "English",
-    "zh": "简体中文"
+    "zh": "中文",
+    "en": "EN",
+    "switchTo": "切换语言",
+    "language": "切换语言"
   },
-  "home": {
-    "clickMe": "点我"
+  "theme": {
+    "light": "浅色模式",
+    "dark": "深色模式",
+    "system": "跟随系统",
+    "toggle": "切换主题"
   },
-  "bear": {
-    "aroundHere": "{count} 只在这附近 ...",
-    "oneUp": "加一只",
-    "removeAll": "清空"
+  "commandMenu": {
+    "placeholder": "输入命令或导航...",
+    "empty": "未找到匹配项",
+    "navigation": "导航",
+    "settings": "设置",
+    "home": "流水线面板",
+    "toggleTheme": "切换浅色/深色主题",
+    "switchLanguage": "切换界面语言",
+    "hint": "命令面板",
+    "close": "关闭命令面板",
+    "suggestions": "快捷操作",
+    "toggleLight": "切换浅色模式",
+    "toggleDark": "切换深色模式",
+    "command": "命令",
+    "switchTo": "切换到 {language}",
+    "pages": "页面",
+    "page": "页面",
+    "open": "打开",
+    "actions": "操作"
+  },
+  "status": {
+    "all": "全部",
+    "queued": "排队中",
+    "pending": "待执行",
+    "running": "运行中",
+    "pass": "通过",
+    "fail": "失败",
+    "blocked": "阻塞",
+    "skipped": "已跳过",
+    "canceled": "已取消"
+  },
+  "source": {
+    "all": "全部来源",
+    "local": "本地",
+    "demo": "示例"
+  },
+  "topBar": {
+    "subtitle": "本地自定义流水线 · Actions 视图",
+    "live": "实时监听",
+    "paused": "已暂停",
+    "reconnecting": "重连中",
+    "refresh": "刷新",
+    "newProject": "新建项目",
+    "workspaceDir": "工作区目录"
+  },
+  "sidebar": {
+    "projects": "项目",
+    "allProjects": "全部项目",
+    "searchPlaceholder": "搜索运行标题、分支、标签...",
+    "runsCount": "{count} 条运行记录",
+    "emptyTitle": "暂无匹配的运行记录",
+    "emptyDesc": "使用 scripts/sp-log.mjs 向本地工作区写入一次运行，或切换到「示例」查看演示流水线。",
+    "stepsProgress": "{passed}/{total} 步骤"
+  },
+  "detail": {
+    "selectPrompt": "从左侧选择一条流水线运行记录查看阶段状态与构建日志",
+    "pipelineStages": "阶段流水线",
+    "stepsTitle": "步骤执行日志",
+    "expandAll": "全部展开",
+    "collapseAll": "全部折叠",
+    "branch": "分支",
+    "worktree": "工作树",
+    "commitRange": "提交范围",
+    "actor": "执行者",
+    "duration": "总耗时",
+    "updatedAt": "更新于",
+    "noSummary": "未填写阶段摘要",
+    "noSteps": "该运行记录尚未写入任何步骤。",
+    "cliHintTitle": "通过 CLI 写入真实本地运行"
+  },
+  "step": {
+    "logsTab": "日志",
+    "artifactsTab": "产物 ({count})",
+    "searchLogs": "筛选日志关键词...",
+    "matches": "{count} 行匹配",
+    "wrap": "自动换行",
+    "liveTail": "跟踪末尾",
+    "copy": "复制",
+    "copied": "已复制",
+    "download": "下载",
+    "emptyLog": "暂无日志输出。",
+    "loadingLog": "正在加载日志...",
+    "loadingArtifact": "正在加载产物...",
+    "truncatedBanner": "日志超过 512 KB，当前仅展示末尾内容（总计 {bytes} 字节）。",
+    "exitCode": "exit {code}"
+  },
+  "newProject": {
+    "title": "新建本地工作区项目",
+    "description": "项目配置与运行日志均保存在本应用 workspace/projects/<slug>/ 内，不会修改外部代码仓库。",
+    "slugLabel": "项目标识 (slug)",
+    "slugPlaceholder": "例如：ai-fmv",
+    "nameLabel": "显示名称",
+    "namePlaceholder": "例如：AI-FMV 研发流水线",
+    "descLabel": "项目说明（可选）",
+    "descPlaceholder": "记录该项目的自定义流程用途",
+    "repoPathLabel": "关联仓库路径（仅作元信息记录，不读写）",
+    "repoPathPlaceholder": "例如：/Users/guoqisun/Developer/jz/ai-fmv",
+    "branchLabel": "默认分支（可选）",
+    "branchPlaceholder": "例如：test 或 main",
+    "stagesLabel": "自定义阶段（逗号分隔，留空则按运行动态推断）",
+    "stagesPlaceholder": "triage, plan, worktree, execute, review, verify, accept",
+    "cancel": "取消",
+    "create": "创建项目",
+    "creating": "创建中..."
   }
 }
