@@ -1,4 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import zhMessages from '../../../../messages/zh.json'
@@ -137,6 +143,7 @@ describe('DashboardPage', () => {
   })
 
   afterEach(() => {
+    cleanup()
     vi.unstubAllGlobals()
   })
 
@@ -156,5 +163,51 @@ describe('DashboardPage', () => {
       expect(screen.getByText('Run Playwright')).toBeTruthy()
       expect(screen.getByText('Process exited with code 1')).toBeTruthy()
     })
+    fireEvent.change(screen.getByPlaceholderText(zhMessages.step.searchLogs), {
+      target: { value: 'exited' },
+    })
+    expect(screen.getByText('exited').tagName).toBe('MARK')
+    expect(screen.getByText('1 行匹配')).toBeTruthy()
+    fireEvent.click(screen.getByText(zhMessages.detail.collapseAll))
+    expect(screen.queryByText('exited')).toBeNull()
+    const stage = screen.getByRole('button', { name: /端到端验证 · 失败/ })
+    fireEvent.click(stage)
+    expect(await screen.findByText('exited')).toBeTruthy()
+    expect(stage.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(stage)
+    expect(stage.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByText('exited')).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole('button', { name: '端到端验证 · 全部展开' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Run Playwright' }))
+    expect(
+      screen.getByRole('combobox', { name: zhMessages.console.steps })
+        .textContent,
+    ).toContain('1 · Run Playwright')
+  })
+
+  it('opens the status list from the keyboard and requests the selected filter', async () => {
+    render(
+      <NextIntlClientProvider locale='zh' messages={zhMessages}>
+        <DashboardPage />
+      </NextIntlClientProvider>,
+    )
+    await screen.findByText('Process exited with code 1')
+    expect(document.querySelector('select')).toBeNull()
+    const status = screen.getByRole('combobox', {
+      name: zhMessages.console.status,
+    })
+    fireEvent.keyDown(status, { key: 'ArrowDown' })
+    const pass = await screen.findByRole('option', {
+      name: zhMessages.status.pass,
+    })
+    fireEvent.pointerDown(pass)
+    fireEvent.click(pass)
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/runs?status=pass', {
+        cache: 'no-store',
+      }),
+    )
   })
 })

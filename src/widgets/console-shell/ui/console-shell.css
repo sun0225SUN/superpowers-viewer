@@ -1,0 +1,36 @@
+.console-sidebar {
+  overflow: hidden;
+  transition: width var(--motion-layout) var(--ease-layout);
+}
+.console-sidebar .sidebar-label {
+  white-space: nowrap;
+}
+.console-sidebar :is(.sidebar-label, .sidebar-history) {
+  transition:
+    opacity var(--motion-quick) ease-out 70ms,
+    visibility 0s 70ms;
+}
+.console-sidebar[data-compact="true"] :is(.sidebar-label, .sidebar-history) {
+  transition-delay: 0s, var(--motion-quick);
+  opacity: 0;
+  visibility: hidden;
+}
+.console-sidebar nav button {
+  overflow: hidden;
+  transition:
+    background-color var(--motion-quick),
+    color var(--motion-quick);
+}
+.console-sidebar .sidebar-history {
+  width: calc(var(--spacing) * 68 - 1px);
+}
+.console-sidebar .sidebar-history[aria-hidden="true"] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+
+.sidebar-shortcut {
+  animation: console-fade var(--motion-quick) ease-out var(--motion-quick)
+    backwards;
+}

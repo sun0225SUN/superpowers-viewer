@@ -1,80 +1,224 @@
 'use client'
 
-import { ChevronRight } from 'lucide-react'
-import { type PipelineStageNode, StatusIcon } from '@/entities/workflow'
-import { cn } from '@/shared/lib/cn'
+import { ChevronDown, Workflow } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useId, useState } from 'react'
+import {
+  isLiveService,
+  type PipelineStageNode,
+  StatusIcon,
+  type WorkflowStep,
+} from '@/entities/workflow'
 import { formatDuration } from '@/shared/lib/format'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { Card, CardHeader, CardTitle } from '@/shared/ui/card'
+import { ScrollArea } from '@/shared/ui/scroll-area'
+import { TooltipButton } from '@/shared/ui/tooltip'
+import './graph.css'
 
 interface PipelineGraphProps {
   stages: PipelineStageNode[]
+  steps: WorkflowStep[]
   activeStageKey: string | null
-  onSelectStage: (stageKey: string) => void
-}
-
-const NODE_RING_STYLES: Record<PipelineStageNode['status'], string> = {
-  pass: 'border-emerald-500/35 hover:border-emerald-500/60',
-  fail: 'border-red-500/45 bg-red-500/5 hover:border-red-500/70',
-  running: 'border-sky-500/45 bg-sky-500/5 hover:border-sky-500/70',
-  blocked: 'border-amber-500/45 bg-amber-500/5 hover:border-amber-500/70',
-  pending: 'border-border hover:border-foreground/30',
-  skipped: 'border-border/70 opacity-75 hover:opacity-100',
+  onSelectStage: (stageKey: string, stepId?: string) => void
 }
 
 export function PipelineGraph({
   stages,
+  steps,
   activeStageKey,
   onSelectStage,
 }: PipelineGraphProps) {
-  if (stages.length === 0) return null
-
+  const detail = useTranslations('detail')
+  const status = useTranslations('status')
+  const listId = useId()
+  const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const completed = stages.filter(
+    (stage) => stage.status === 'pass' || isLiveService(stage),
+  ).length
+  const progress = detail('stageProgress', { completed, total: stages.length })
   return (
-    <div className='overflow-x-auto pb-1'>
-      <div className='flex min-w-max items-center gap-1.5'>
-        {stages.map((stage, idx) => {
-          const isActive = activeStageKey === stage.key
-          return (
-            <div key={stage.key} className='flex items-center gap-1.5'>
-              <button
-                type='button'
-                onClick={() => onSelectStage(stage.key)}
-                title={stage.description ?? stage.label}
-                className={cn(
-                  'group bg-card flex min-w-36 flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-all',
-                  NODE_RING_STYLES[stage.status],
-                  isActive && 'ring-primary/40 ring-2',
-                )}
+    <Card className='pipeline min-w-0 gap-0 py-0 shadow-xs'>
+      <CardHeader className='gap-3 border-b py-3'>
+        <div className='flex items-center gap-2'>
+          <Workflow size={16} aria-hidden />
+          <CardTitle className='mr-auto text-sm'>
+            {detail('pipelineStages')}
+          </CardTitle>
+          <span
+            className='text-muted-foreground font-mono text-xs'
+            title={progress}
+          >
+            {completed}/{stages.length}
+          </span>
+          <Button
+            variant='ghost'
+            size='icon-sm'
+            className='pipeline-toggle'
+            aria-label={detail('toggleStages')}
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setOpen(!open)}
+          >
+            <ChevronDown />
+          </Button>
+        </div>
+        <div
+          className='flex gap-1'
+          role='progressbar'
+          aria-label={progress}
+          aria-valuenow={completed}
+          aria-valuemax={stages.length}
+        >
+          {stages.map((stage) => (
+            <span
+              key={stage.key}
+              className='stage-progress'
+              data-status={isLiveService(stage) ? 'pass' : stage.status}
+            />
+          ))}
+        </div>
+      </CardHeader>
+      <ScrollArea
+        id={listId}
+        data-expanded={open}
+        className='pipeline-body'
+        viewportClassName='pipeline-viewport'
+      >
+        <ol className='pipeline-list'>
+          {stages.map((stage, index) => {
+            const group = steps.filter((step) => step.stage === stage.key)
+            const showSteps = expanded[stage.key] ?? group.length > 1
+            const selected = stage.key === activeStageKey
+            const serving = isLiveService(stage)
+            const stateLabel = status(
+              serving && stage.status === 'pass' ? 'ready' : stage.status,
+            )
+            const duration = formatDuration(stage.durationMs)
+            const branchId = `${listId}-${index}`
+            return (
+              <li
+                className='stage'
+                key={stage.key}
+                data-status={serving ? 'pass' : stage.status}
+                data-selected={selected}
+                style={{
+                  animationDelay: `calc(var(--motion-step) * ${Math.min(index, 6)})`,
+                }}
               >
-                <div className='flex items-center justify-between gap-2'>
-                  <div className='flex min-w-0 items-center gap-1.5'>
-                    <StatusIcon status={stage.status} className='size-3.5' />
-                    <span className='text-foreground truncate text-xs font-medium'>
-                      {stage.label}
+                <div className='stage-row'>
+                  <TooltipButton
+                    variant='ghost'
+                    className='graph-node'
+                    aria-pressed={selected}
+                    aria-label={[
+                      stage.label,
+                      stateLabel,
+                      ...(serving ? [] : [duration]),
+                    ].join(' · ')}
+                    title={[
+                      stage.label,
+                      stage.description,
+                      stateLabel,
+                      ...stage.tools,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    onClick={() => onSelectStage(stage.key)}
+                  >
+                    <span className='stage-icon'>
+                      <StatusIcon serving={serving} status={stage.status} />
                     </span>
-                  </div>
-                  <span className='text-muted-foreground shrink-0 font-mono text-[10px]'>
-                    {stage.passedCount}/{stage.totalCount}
-                  </span>
+                    <span className='stage-name'>
+                      <span className='text-muted-foreground font-mono text-[11px] font-normal'>
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span className='truncate'>{stage.label}</span>
+                    </span>
+                    <span
+                      className={serving ? 'stage-ready' : 'stage-duration'}
+                    >
+                      {serving ? stateLabel : duration}
+                    </span>
+                    <span className='stage-tools'>
+                      {stage.tools.length ? (
+                        <Badge
+                          variant='secondary'
+                          className='min-w-0 font-mono text-[11px]'
+                        >
+                          <span className='truncate'>{stage.tools[0]}</span>
+                        </Badge>
+                      ) : (
+                        <span className='truncate'>
+                          {serving ? status('service') : stateLabel}
+                        </span>
+                      )}
+                      {stage.tools.length > 1 && (
+                        <span>+{stage.tools.length - 1}</span>
+                      )}
+                    </span>
+                    <span className='stage-count'>
+                      {stage.passedCount}/{stage.totalCount}
+                    </span>
+                  </TooltipButton>
+                  {group.length > 0 && (
+                    <Button
+                      variant='ghost'
+                      size='icon-xs'
+                      className='stage-toggle'
+                      aria-expanded={showSteps}
+                      aria-controls={showSteps ? branchId : undefined}
+                      aria-label={`${stage.label} · ${showSteps ? detail('collapseAll') : detail('expandAll')}`}
+                      onClick={() =>
+                        setExpanded((prev) => ({
+                          ...prev,
+                          [stage.key]: !showSteps,
+                        }))
+                      }
+                    >
+                      <ChevronDown />
+                    </Button>
+                  )}
                 </div>
-
-                <div className='text-muted-foreground flex items-center justify-between gap-2 text-[11px]'>
-                  <span className='truncate font-mono text-[10px]'>
-                    {stage.tools.length > 0
-                      ? stage.tools.join(', ')
-                      : stage.key}
-                  </span>
-                  <span className='shrink-0 font-mono text-[10px]'>
-                    {formatDuration(stage.durationMs)}
-                  </span>
-                </div>
-              </button>
-
-              {idx < stages.length - 1 ? (
-                <ChevronRight className='text-muted-foreground/50 size-4 shrink-0' />
-              ) : null}
-            </div>
-          )
-        })}
-      </div>
-    </div>
+                {group.length > 0 && showSteps && (
+                  <ul className='stage-steps' id={branchId}>
+                    {group.map((step) => (
+                      <li key={step.id}>
+                        <TooltipButton
+                          variant='ghost'
+                          size='sm'
+                          className='w-full justify-start'
+                          title={[
+                            step.title,
+                            step.tool,
+                            isLiveService(step)
+                              ? status(
+                                  step.status === 'pass' ? 'ready' : 'running',
+                                )
+                              : formatDuration(step.durationMs),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                          onClick={() => onSelectStage(stage.key, step.id)}
+                        >
+                          <StatusIcon
+                            serving={isLiveService(step)}
+                            status={step.status}
+                            className='size-3.5'
+                          />
+                          <span className='truncate'>{step.title}</span>
+                        </TooltipButton>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </ScrollArea>
+    </Card>
   )
 }

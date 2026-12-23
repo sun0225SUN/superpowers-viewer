@@ -1,0 +1,24 @@
+.dashboard {
+  container: dashboard / inline-size;
+  --detail-inset: clamp(16px, 1.6vw, 28px);
+  padding: var(--detail-inset);
+}
+.run-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--detail-inset);
+  align-items: start;
+}
+.run-detail > .pipeline {
+  grid-row: 2;
+}
+@container dashboard (min-width: 56rem) {
+  .run-detail:has(> .pipeline) {
+    grid-template-columns: clamp(260px, 24cqi, 300px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .run-detail > .pipeline {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+}

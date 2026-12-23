@@ -1,21 +1,13 @@
 'use client'
 
-import {
-  Clock,
-  FolderGit2,
-  GitBranch,
-  GitCommitHorizontal,
-  Layers,
-  Search,
-  Sparkles,
-  User,
-} from 'lucide-react'
+import { FolderGit2, GitBranch, Layers, Search, Terminal } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   fetchProjects,
   fetchRunDetail,
   fetchRuns,
+  isLiveService,
   type RunStatus,
   StatusBadge,
   StatusIcon,
@@ -24,28 +16,53 @@ import {
   type WorkspaceProject,
   type WorkspaceSource,
 } from '@/entities/workflow'
+import { LanguageToggle } from '@/features/language'
 import { NewProjectDialog } from '@/features/new-project-dialog'
+import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/shared/lib/cn'
 import { formatDuration, formatRelativeTime } from '@/shared/lib/format'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { Card, CardContent } from '@/shared/ui/card'
+import { Empty, EmptyDescription, EmptyTitle } from '@/shared/ui/empty'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/shared/ui/input-group'
+import { ScrollArea } from '@/shared/ui/scroll-area'
+import { FilterSelect } from '@/shared/ui/select'
+import { Separator } from '@/shared/ui/separator'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { ConsoleShell, type ModuleKey } from '@/widgets/console-shell'
 import { PipelineGraph } from '@/widgets/pipeline-graph'
 import { StepLogViewer } from '@/widgets/step-log-viewer'
 import { TopBar } from '@/widgets/top-bar'
+import { RunSummary } from './run-summary'
+import './dashboard.css'
 
 const STATUS_FILTERS: Array<RunStatus | 'all'> = [
   'all',
   'running',
   'fail',
   'blocked',
+  'queued',
+  'canceled',
   'pass',
 ]
 const SOURCE_FILTERS: Array<WorkspaceSource | 'all'> = ['all', 'local', 'demo']
+
+function resetDetailScroll(element: HTMLDivElement | null) {
+  const viewport = element?.closest('[data-slot="scroll-area-viewport"]')
+  if (viewport) viewport.scrollTop = 0
+}
 
 function defaultExpandedSteps(run: WorkflowRun): Record<string, boolean> {
   const expanded: Record<string, boolean> = {}
   let openedAny = false
   for (const step of run.steps) {
     if (
-      step.status === 'running' ||
+      (step.status === 'running' && !isLiveService(step)) ||
       step.status === 'fail' ||
       step.status === 'blocked'
     ) {
@@ -61,6 +78,9 @@ function defaultExpandedSteps(run: WorkflowRun): Record<string, boolean> {
 }
 
 export function DashboardPage() {
+  const t = useTranslations('console')
+  const [page, setPage] = useState<ModuleKey>('actions')
+  const [stepFilter, setStepFilter] = useState('')
   const locale = useLocale()
   const tStatus = useTranslations('status')
   const tSource = useTranslations('source')
@@ -85,6 +105,7 @@ export function DashboardPage() {
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>(
     {},
   )
+  const [logFocus, setLogFocus] = useState<{ stage: string } | null>(null)
   const [activeStageKey, setActiveStageKey] = useState<string | null>(null)
 
   const [refreshing, setRefreshing] = useState(false)
@@ -97,7 +118,9 @@ export function DashboardPage() {
 
   const selectedRunKeyRef = useRef<string | null>(null)
 
+  const listRequest = useRef(0)
   const loadList = useCallback(async () => {
+    const request = ++listRequest.current
     setRefreshing(true)
     try {
       const [projRes, runsRes] = await Promise.all([
@@ -109,6 +132,7 @@ export function DashboardPage() {
           q: searchQuery,
         }),
       ])
+      if (request !== listRequest.current) return
       setWorkspaceDir(projRes.workspaceDir)
       setProjects(projRes.projects)
       setRuns(runsRes.runs)
@@ -127,7 +151,7 @@ export function DashboardPage() {
         return first ? { projectKey: first.projectKey, runId: first.id } : null
       })
     } finally {
-      setRefreshing(false)
+      if (request === listRequest.current) setRefreshing(false)
     }
   }, [selectedProject, statusFilter, sourceFilter, searchQuery])
 
@@ -135,17 +159,22 @@ export function DashboardPage() {
     void loadList()
   }, [loadList])
 
+  const detailRequest = useRef(0)
   const loadActiveRun = useCallback(
     async (projectKey: string, runId: string, resetOpen: boolean) => {
+      const request = ++detailRequest.current
       try {
         const detail = await fetchRunDetail(projectKey, runId)
+        if (request !== detailRequest.current) return
         setActiveRun(detail)
         if (resetOpen) {
           setExpandedSteps(defaultExpandedSteps(detail))
           setActiveStageKey(null)
+          setLogFocus(null)
+          setStepFilter('')
         }
       } catch {
-        setActiveRun(null)
+        if (request === detailRequest.current) setActiveRun(null)
       }
     },
     [],
@@ -154,6 +183,7 @@ export function DashboardPage() {
   useEffect(() => {
     if (!selectedRunRef || refreshToken < 0) {
       setActiveRun(null)
+      detailRequest.current++
       selectedRunKeyRef.current = null
       return
     }
@@ -201,8 +231,16 @@ export function DashboardPage() {
     return map
   }, [activeRun])
 
-  const handleSelectStage = (stageKey: string) => {
+  const handleSelectStage = (stageKey: string, stepId?: string) => {
+    if (activeStageKey === stageKey && (stepId ?? '') === stepFilter) {
+      setActiveStageKey(null)
+      setStepFilter('')
+      setLogFocus(null)
+      return
+    }
+    setStepFilter(stepId ?? '')
     setActiveStageKey(stageKey)
+    setLogFocus({ stage: stageKey })
     if (!activeRun) return
     const stageSteps = activeRun.steps.filter((s) => s.stage === stageKey)
     if (stageSteps.length === 0) return
@@ -213,12 +251,17 @@ export function DashboardPage() {
       return next
     })
 
-    const firstId = stageSteps[0]?.id
+    const firstId = stepId ?? stageSteps[0]?.id
     if (firstId) {
-      document.getElementById(`step-${firstId}`)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      })
+      requestAnimationFrame(() =>
+        document.getElementById(`step-${firstId}`)?.scrollIntoView?.({
+          behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
+            .matches
+            ? 'instant'
+            : 'smooth',
+          block: 'start',
+        }),
+      )
     }
   }
 
@@ -234,108 +277,94 @@ export function DashboardPage() {
   }
 
   return (
-    <div className='bg-background flex min-h-svh flex-col'>
-      <TopBar
-        workspaceDir={workspaceDir}
-        sseStatus={sseState}
-        refreshing={refreshing}
-        onToggleLive={() => setLiveEnabled((v) => !v)}
-        onRefresh={() => {
-          void loadList()
-          setRefreshToken((n) => n + 1)
-        }}
-        onOpenNewProject={() => setNewProjectOpen(true)}
-      />
-
-      <div className='grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)]'>
-        {/* Left Sidebar: Projects + Filters + Runs */}
-        <aside className='border-border bg-muted/15 flex flex-col border-b lg:h-[calc(100svh-3.25rem)] lg:border-r lg:border-b-0'>
+    <ConsoleShell
+      page={page}
+      navigate={setPage}
+      workspaceDir={workspaceDir}
+      toolbar={
+        <TopBar
+          sseStatus={sseState}
+          refreshing={refreshing}
+          onToggleLive={() => setLiveEnabled((v) => !v)}
+          onRefresh={() => {
+            void loadList()
+            setRefreshToken((n) => n + 1)
+          }}
+          onOpenNewProject={() => setNewProjectOpen(true)}
+        />
+      }
+      history={
+        <>
           <div className='border-border space-y-2.5 border-b p-3'>
             {/* Project switcher */}
             <div className='flex items-center gap-2'>
               <FolderGit2 className='text-muted-foreground size-3.5 shrink-0' />
-              <select
-                aria-label={tSidebar('projects')}
+              <FilterSelect
+                label={tSidebar('projects')}
                 value={selectedProject}
-                onChange={(e) => setSelectedProject(e.target.value)}
-                className='border-input bg-background focus:border-ring h-8 flex-1 rounded-md border px-2 text-xs outline-none'
-              >
-                <option value='all'>{tSidebar('allProjects')}</option>
-                {projects.map((p) => (
-                  <option key={p.projectKey} value={p.projectKey}>
-                    [{p.source === 'demo' ? tSource('demo') : tSource('local')}]{' '}
-                    {p.name} ({p.runCount})
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedProject}
+                items={[
+                  { value: 'all', label: tSidebar('allProjects') },
+                  ...projects.map((p) => ({
+                    value: p.projectKey,
+                    label: `[${tSource(p.source)}] ${p.name} (${p.runCount})`,
+                  })),
+                ]}
+              />
             </div>
-
-            {/* Search */}
-            <div className='relative'>
-              <Search className='text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2' />
-              <input
+            <InputGroup>
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+              <InputGroupInput
+                aria-label={tSidebar('searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={tSidebar('searchPlaceholder')}
-                className='border-input bg-background focus:border-ring h-8 w-full rounded-md border pr-2.5 pl-8 text-xs outline-none'
+                className='md:text-xs'
+              />
+            </InputGroup>
+            <div className='grid grid-cols-2 gap-2'>
+              <FilterSelect
+                label={t('source')}
+                value={sourceFilter}
+                onChange={setSourceFilter}
+                items={SOURCE_FILTERS.map((value) => ({
+                  value,
+                  label: tSource(value),
+                }))}
+              />
+              <FilterSelect
+                label={t('status')}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                items={STATUS_FILTERS.map((value) => ({
+                  value,
+                  label:
+                    value === 'all'
+                      ? `${t('status')} · ${tStatus(value)}`
+                      : tStatus(value),
+                }))}
               />
             </div>
-
-            {/* Source filter */}
-            <div className='flex items-center gap-1'>
-              {SOURCE_FILTERS.map((src) => (
-                <button
-                  key={src}
-                  type='button'
-                  onClick={() => setSourceFilter(src)}
-                  className={cn(
-                    'flex-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
-                    sourceFilter === src
-                      ? 'border-foreground/30 bg-foreground text-background'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {tSource(src)}
-                </button>
-              ))}
-            </div>
-
-            {/* Status filter chips */}
-            <div className='flex flex-wrap gap-1'>
-              {STATUS_FILTERS.map((st) => (
-                <button
-                  key={st}
-                  type='button'
-                  onClick={() => setStatusFilter(st)}
-                  className={cn(
-                    'rounded-full border px-2.5 py-0.5 text-[11px] transition-colors',
-                    statusFilter === st
-                      ? 'border-primary/40 bg-primary/10 text-foreground font-medium'
-                      : 'border-border bg-background text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {tStatus(st)}
-                </button>
-              ))}
-            </div>
           </div>
-
           {/* Runs count */}
           <div className='border-border/70 text-muted-foreground flex items-center justify-between border-b px-3 py-1.5 text-[11px]'>
+            <span>{t('history')}</span>
             <span>{tSidebar('runsCount', { count: runs.length })}</span>
           </div>
 
           {/* Run list */}
-          <div className='flex-1 overflow-y-auto p-2'>
+          <div className='p-2'>
             {runs.length === 0 ? (
-              <div className='border-border rounded-lg border border-dashed p-4 text-center'>
-                <p className='text-foreground text-xs font-medium'>
+              <Empty className='gap-2 border p-4'>
+                <EmptyTitle className='text-xs'>
                   {tSidebar('emptyTitle')}
-                </p>
-                <p className='text-muted-foreground mt-1 text-xs leading-relaxed'>
+                </EmptyTitle>
+                <EmptyDescription className='text-xs'>
                   {tSidebar('emptyDesc')}
-                </p>
-              </div>
+                </EmptyDescription>
+              </Empty>
             ) : (
               <div className='space-y-1.5'>
                 {runs.map((run) => {
@@ -343,44 +372,43 @@ export function DashboardPage() {
                     selectedRunRef?.projectKey === run.projectKey &&
                     selectedRunRef?.runId === run.id
                   return (
-                    <button
+                    <Button
+                      variant='ghost'
+                      size='sm'
                       key={`${run.projectKey}::${run.id}`}
                       type='button'
-                      onClick={() =>
+                      data-run=''
+                      aria-current={selected ? 'true' : undefined}
+                      onClick={() => {
+                        if (page !== 'artifacts') setPage('actions')
                         setSelectedRunRef({
                           projectKey: run.projectKey,
                           runId: run.id,
                         })
-                      }
+                      }}
                       className={cn(
-                        'flex w-full flex-col gap-1.5 rounded-lg border p-2.5 text-left transition-all',
+                        'flex h-auto w-full flex-col items-stretch gap-1.5 rounded-lg border p-2.5 text-left whitespace-normal transition-all',
                         selected
-                          ? 'border-primary/45 bg-card ring-primary/20 shadow-xs ring-1'
-                          : 'bg-card/50 hover:border-border hover:bg-card border-transparent',
+                          ? 'border-input bg-background shadow-xs'
+                          : 'hover:border-border hover:bg-background border-transparent',
                       )}
                     >
                       <div className='flex items-start justify-between gap-2'>
                         <div className='flex min-w-0 items-start gap-2'>
                           <StatusIcon
                             status={run.status}
+                            serving={run.serving}
                             className='mt-0.5 size-4'
                           />
                           <span className='text-foreground line-clamp-2 text-xs leading-snug font-medium'>
                             {run.title}
                           </span>
                         </div>
-                        <span
-                          className={cn(
-                            'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px]',
-                            run.source === 'demo'
-                              ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
-                              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-                          )}
-                        >
+                        <Badge variant='secondary'>
                           {run.source === 'demo'
                             ? tSource('demo')
                             : tSource('local')}
-                        </span>
+                        </Badge>
                       </div>
 
                       <div className='text-muted-foreground flex flex-wrap items-center gap-1.5 pl-6 text-[11px]'>
@@ -388,10 +416,13 @@ export function DashboardPage() {
                           {run.projectId}
                         </span>
                         {run.branch ? (
-                          <span className='bg-muted py-0.2 inline-flex items-center gap-0.5 rounded px-1.5 font-mono text-[10px]'>
+                          <Badge
+                            variant='secondary'
+                            className='max-w-full font-mono text-[10px]'
+                          >
                             <GitBranch className='size-2.5' />
-                            {run.branch}
-                          </span>
+                            <span className='truncate'>{run.branch}</span>
+                          </Badge>
                         ) : null}
                       </div>
 
@@ -409,180 +440,245 @@ export function DashboardPage() {
                           </span>
                         </div>
                       </div>
-                    </button>
+                    </Button>
                   )
                 })}
               </div>
             )}
           </div>
-        </aside>
-
-        {/* Right Main Pane: Run Detail + Pipeline Graph + Step Build Logs */}
-        <main className='min-w-0 overflow-y-auto lg:h-[calc(100svh-3.25rem)]'>
-          {!activeRun ? (
-            <div className='flex h-full min-h-80 flex-col items-center justify-center p-8 text-center'>
-              <Layers className='text-muted-foreground/50 size-8' />
-              <p className='text-muted-foreground mt-3 max-w-md text-sm'>
-                {tDetail('selectPrompt')}
-              </p>
-            </div>
-          ) : (
-            <div className='mx-auto max-w-5xl space-y-5 p-4 sm:p-6'>
-              {/* Run Header */}
-              <div className='border-border bg-card space-y-3 rounded-xl border p-4'>
-                <div className='flex flex-wrap items-start justify-between gap-3'>
-                  <div className='min-w-0 space-y-1.5'>
-                    <div className='flex flex-wrap items-center gap-2'>
-                      <StatusBadge
-                        status={activeRun.status}
-                        label={tStatus(activeRun.status)}
-                      />
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px]',
-                          activeRun.source === 'demo'
-                            ? 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300'
-                            : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-                        )}
-                      >
-                        {activeRun.source === 'demo' ? (
-                          <Sparkles className='size-3' />
-                        ) : null}
-                        {activeRun.source === 'demo'
-                          ? tSource('demo')
-                          : tSource('local')}
-                      </span>
-                      <span className='text-muted-foreground font-mono text-xs'>
-                        {activeRun.projectName} / {activeRun.id}
-                      </span>
-                    </div>
-                    <h1 className='text-foreground text-lg font-semibold tracking-tight'>
-                      {activeRun.title}
-                    </h1>
-                  </div>
-
-                  <div className='text-muted-foreground flex items-center gap-2 font-mono text-xs'>
-                    <Clock className='size-3.5' />
-                    <span>{formatDuration(activeRun.durationMs)}</span>
-                  </div>
-                </div>
-
-                {/* Metadata Pills */}
-                <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-xs'>
-                  {activeRun.branch ? (
-                    <span className='border-border bg-muted/40 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px]'>
-                      <GitBranch className='size-3' />
-                      {activeRun.branch}
-                    </span>
-                  ) : null}
-                  {activeRun.commitRange ? (
-                    <span className='border-border bg-muted/40 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px]'>
-                      <GitCommitHorizontal className='size-3' />
-                      {activeRun.commitRange}
-                    </span>
-                  ) : null}
-                  {activeRun.actor ? (
-                    <span className='border-border bg-muted/40 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px]'>
-                      <User className='size-3' />
-                      {activeRun.actor}
-                    </span>
-                  ) : null}
-                  {activeRun.worktree ? (
-                    <span className='border-border bg-muted/40 rounded-md border px-2 py-0.5 font-mono text-[11px]'>
-                      {activeRun.worktree}
-                    </span>
-                  ) : null}
-                  {activeRun.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className='border-border/80 bg-background rounded-full border px-2 py-0.5 font-mono text-[10px]'
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Outcome Summary */}
-                {activeRun.summary ? (
-                  <div className='border-border/80 bg-muted/35 text-foreground/90 rounded-lg border px-3 py-2 text-xs leading-relaxed'>
-                    {activeRun.summary}
-                  </div>
-                ) : null}
+        </>
+      }
+    >
+      <div className='dashboard min-w-0 space-y-5'>
+        {page !== 'actions' && (
+          <h1 className='text-xl font-semibold'>{t(page)}</h1>
+        )}
+        {page === 'projects' || page === 'overview' ? (
+          <Card className='gap-0 divide-y py-0'>
+            {page === 'overview' && (
+              <div className='flex flex-wrap gap-6 p-5 text-sm'>
+                <span>
+                  {tSidebar('projects')} · {projects.length}
+                </span>
+                <span>
+                  {tSidebar('runsCount', {
+                    count: projects.reduce((n, p) => n + p.runCount, 0),
+                  })}
+                </span>
               </div>
-
-              {/* Pipeline Stages */}
-              {activeRun.stages.length > 0 ? (
-                <div className='space-y-2'>
-                  <h2 className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
-                    {tDetail('pipelineStages')}
-                  </h2>
+            )}
+            {projects.map((project) => (
+              <Button
+                variant='ghost'
+                size='sm'
+                key={project.projectKey}
+                className='hover:bg-muted flex h-auto w-full flex-wrap items-center gap-3 p-5 text-left text-sm whitespace-normal'
+                type='button'
+                onClick={() => {
+                  setSelectedProject(project.projectKey)
+                  setSourceFilter('all')
+                  setStatusFilter('all')
+                  setSearchQuery('')
+                  setPage('actions')
+                }}
+              >
+                <FolderGit2 size={16} />
+                {project.name}
+                <span className='text-muted-foreground mr-auto text-xs'>
+                  {tSource(project.source)} ·{' '}
+                  {tSidebar('runsCount', { count: project.runCount })}
+                </span>
+                {project.latestRunStatus && (
+                  <StatusBadge
+                    status={project.latestRunStatus}
+                    serving={project.latestRunServing}
+                    label={tStatus(project.latestRunStatus)}
+                  />
+                )}
+              </Button>
+            ))}
+            <Button
+              variant='ghost'
+              size='sm'
+              type='button'
+              className='m-4 rounded-md border px-3 py-2 text-sm'
+              onClick={() => setNewProjectOpen(true)}
+            >
+              + {tSidebar('projects')}
+            </Button>
+          </Card>
+        ) : page === 'cli' ? (
+          <section className='space-y-4 text-sm'>
+            <p>{t('guide')}</p>
+            <ScrollArea
+              horizontal
+              className='rounded-xl bg-neutral-950 text-neutral-100'
+            >
+              <pre className='p-5 text-xs leading-7'>{`node scripts/sp-log.mjs init --project sample --run run-01 --title "Verify"
+node scripts/sp-log.mjs start --project sample --run run-01 --step tests --stage verify --title "Tests" --tool vitest
+node scripts/sp-log.mjs append --project sample --run run-01 --step tests --text "PASS"
+node scripts/sp-log.mjs finish --project sample --run run-01 --step tests --status pass --exit-code 0
+node scripts/sp-log.mjs run-status --project sample --run run-01 --status pass`}</pre>
+            </ScrollArea>
+          </section>
+        ) : page === 'settings' ? (
+          <Card>
+            <CardContent className='flex flex-wrap items-center gap-4'>
+              <span className='mr-auto break-all'>
+                {t('workspace')} · {workspaceDir}
+              </span>
+              <LanguageToggle />
+              <ThemeToggle />
+            </CardContent>
+          </Card>
+        ) : refreshing && !activeRun ? (
+          <Skeleton className='h-48 w-full' />
+        ) : !activeRun ? (
+          <Empty className='min-h-80'>
+            <Layers className='text-muted-foreground/50 size-8' />
+            <EmptyDescription>{tDetail('selectPrompt')}</EmptyDescription>
+          </Empty>
+        ) : (
+          <div
+            key={JSON.stringify([activeRun.projectKey, activeRun.id])}
+            ref={resetDetailScroll}
+            className='run-detail min-w-0'
+          >
+            <RunSummary activeRun={activeRun} />
+            {page === 'artifacts' ? (
+              activeRun.steps.some((step) => step.artifacts.length) ? (
+                activeRun.steps
+                  .filter((step) => step.artifacts.length)
+                  .map((step) => (
+                    <StepLogViewer
+                      key={JSON.stringify([
+                        activeRun.projectKey,
+                        activeRun.id,
+                        step.id,
+                      ])}
+                      projectKey={activeRun.projectKey}
+                      runId={activeRun.id}
+                      step={step}
+                      stageLabel={stageLabelMap.get(step.stage) ?? step.stage}
+                      expanded={expandedSteps[step.id] !== false}
+                      highlighted={false}
+                      refreshToken={refreshToken}
+                      initialArtifacts
+                      onToggle={() =>
+                        setExpandedSteps((prev) => ({
+                          ...prev,
+                          [step.id]: prev[step.id] === false,
+                        }))
+                      }
+                    />
+                  ))
+              ) : (
+                <p>{t('empty')}</p>
+              )
+            ) : (
+              <>
+                {activeRun.stages.length > 0 && (
                   <PipelineGraph
+                    key={JSON.stringify([activeRun.projectKey, activeRun.id])}
+                    steps={activeRun.steps}
                     stages={activeRun.stages}
                     activeStageKey={activeStageKey}
                     onSelectStage={handleSelectStage}
                   />
-                </div>
-              ) : null}
-
-              {/* Step Build Logs */}
-              <div className='space-y-2.5'>
-                <div className='flex items-center justify-between gap-2'>
-                  <h2 className='text-muted-foreground text-xs font-semibold tracking-wider uppercase'>
-                    {tDetail('stepsTitle')} ({activeRun.steps.length})
-                  </h2>
-                  <div className='flex items-center gap-2'>
-                    <button
-                      type='button'
-                      onClick={handleExpandAll}
-                      className='text-muted-foreground hover:text-foreground text-xs transition-colors'
-                    >
-                      {tDetail('expandAll')}
-                    </button>
-                    <span className='text-border'>·</span>
-                    <button
-                      type='button'
-                      onClick={handleCollapseAll}
-                      className='text-muted-foreground hover:text-foreground text-xs transition-colors'
-                    >
-                      {tDetail('collapseAll')}
-                    </button>
-                  </div>
-                </div>
-
-                {activeRun.steps.length === 0 ? (
-                  <div className='border-border text-muted-foreground rounded-lg border border-dashed p-6 text-center text-xs'>
-                    {tDetail('noSteps')}
-                  </div>
-                ) : (
-                  <div className='space-y-2'>
-                    {activeRun.steps.map((step) => (
-                      <StepLogViewer
-                        key={step.id}
-                        projectKey={activeRun.projectKey}
-                        runId={activeRun.id}
-                        step={step}
-                        stageLabel={
-                          stageLabelMap.get(step.stage) ??
-                          step.stageLabel ??
-                          step.stage
-                        }
-                        expanded={Boolean(expandedSteps[step.id])}
-                        highlighted={activeStageKey === step.stage}
-                        refreshToken={refreshToken}
-                        onToggle={() =>
-                          setExpandedSteps((prev) => ({
-                            ...prev,
-                            [step.id]: !prev[step.id],
-                          }))
-                        }
-                      />
-                    ))}
-                  </div>
                 )}
-              </div>
-            </div>
-          )}
-        </main>
+
+                <div className='min-w-0 space-y-2.5'>
+                  <div className='flex flex-wrap items-center gap-2'>
+                    <h2 className='mr-auto flex items-center gap-2 text-sm font-semibold'>
+                      <Terminal size={16} />
+                      {tDetail('stepsTitle')} ({activeRun.steps.length})
+                    </h2>
+                    <FilterSelect
+                      className='w-48 max-w-full'
+                      label={t('steps')}
+                      value={stepFilter}
+                      items={[
+                        { value: '', label: t('steps') },
+                        ...activeRun.steps.map((step, index) => ({
+                          value: step.id,
+                          label: `${index + 1} · ${step.title}`,
+                        })),
+                      ]}
+                      onChange={(id) => {
+                        setStepFilter(id)
+                        setActiveStageKey(null)
+                        setLogFocus(null)
+                        if (id)
+                          setExpandedSteps((prev) => ({ ...prev, [id]: true }))
+                      }}
+                    />
+                    <div className='flex items-center gap-2'>
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        type='button'
+                        onClick={handleExpandAll}
+                        className='text-muted-foreground hover:text-foreground text-xs transition-colors'
+                      >
+                        {tDetail('expandAll')}
+                      </Button>
+                      <Separator orientation='vertical' className='h-4!' />
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        type='button'
+                        onClick={handleCollapseAll}
+                        className='text-muted-foreground hover:text-foreground text-xs transition-colors'
+                      >
+                        {tDetail('collapseAll')}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {activeRun.steps.length === 0 ? (
+                    <Empty className='border'>
+                      <EmptyDescription>{tDetail('noSteps')}</EmptyDescription>
+                    </Empty>
+                  ) : (
+                    <div className='space-y-2'>
+                      {activeRun.steps
+                        .filter((step) => !stepFilter || step.id === stepFilter)
+                        .map((step) => (
+                          <StepLogViewer
+                            key={JSON.stringify([
+                              activeRun.projectKey,
+                              activeRun.id,
+                              step.id,
+                            ])}
+                            projectKey={activeRun.projectKey}
+                            runId={activeRun.id}
+                            step={step}
+                            stageLabel={
+                              stageLabelMap.get(step.stage) ??
+                              step.stageLabel ??
+                              step.stage
+                            }
+                            expanded={Boolean(expandedSteps[step.id])}
+                            logFocus={
+                              logFocus?.stage === step.stage ? logFocus : null
+                            }
+                            highlighted={activeStageKey === step.stage}
+                            refreshToken={refreshToken}
+                            onToggle={() =>
+                              setExpandedSteps((prev) => ({
+                                ...prev,
+                                [step.id]: !prev[step.id],
+                              }))
+                            }
+                          />
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <NewProjectDialog
@@ -591,9 +687,12 @@ export function DashboardPage() {
         onClose={() => setNewProjectOpen(false)}
         onCreated={(project) => {
           setSelectedProject(project.projectKey)
-          void loadList()
+          setPage('actions')
+          setSourceFilter('all')
+          setStatusFilter('all')
+          setSearchQuery('')
         }}
       />
-    </div>
+    </ConsoleShell>
   )
 }
