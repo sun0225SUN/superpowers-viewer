@@ -1,0 +1,67 @@
+.step-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: hidden;
+  transition:
+    grid-template-rows var(--motion-layout) var(--ease-layout),
+    opacity var(--motion-enter) var(--ease-console);
+}
+.step-panel[data-starting-style],
+.step-panel[data-ending-style] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.step-panel > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.step-chevron {
+  transition: rotate var(--motion-enter) var(--ease-console);
+}
+[aria-expanded="true"] .step-chevron {
+  rotate: 90deg;
+}
+.step-panel [data-slot="tabs-content"]:not([hidden]) {
+  animation: console-enter var(--motion-enter) var(--ease-console);
+}
+.step-panel button svg:not(.animate-spin) {
+  transition:
+    translate var(--motion-quick) var(--ease-console),
+    scale var(--motion-quick) var(--ease-console);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .step-panel button:active svg:not(.animate-spin) {
+    scale: 0.92;
+  }
+  .otty-focus:hover .lucide-arrow-up-right {
+    translate: 1px -1px;
+  }
+}
+.copy-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.copy-notice,
+.copy-confirm {
+  animation: copy-pop var(--motion-enter) var(--ease-console);
+}
+@keyframes copy-pop {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.94);
+  }
+}
+.log-addition {
+  animation: log-highlight var(--motion-flow) ease-out;
+}
+@keyframes log-highlight {
+  from {
+    background-color: rgb(52 211 153 / 0.13);
+    opacity: 0.72;
+  }
+  to {
+    background-color: transparent;
+    opacity: 1;
+  }
+}

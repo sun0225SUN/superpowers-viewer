@@ -37,6 +37,8 @@
     "actions": "Actions"
   },
   "status": {
+    "ready": "Ready",
+    "service": "Service",
     "all": "All",
     "queued": "Queued",
     "pending": "Pending",
@@ -71,7 +73,7 @@
     "stepsProgress": "{passed}/{total} steps"
   },
   "detail": {
-    "selectPrompt": "Select a pipeline run from the sidebar to inspect stages and build logs",
+    "selectPrompt": "Choose a run from the history",
     "pipelineStages": "Pipeline Stages",
     "stepsTitle": "Step Execution Logs",
     "expandAll": "Expand All",
@@ -84,7 +86,9 @@
     "updatedAt": "Updated",
     "noSummary": "No summary recorded",
     "noSteps": "This run has no steps yet.",
-    "cliHintTitle": "Record local runs via CLI"
+    "cliHintTitle": "Record local runs via CLI",
+    "stageProgress": "{completed} of {total} stages complete",
+    "toggleStages": "Toggle stage list"
   },
   "step": {
     "logsTab": "Logs",
@@ -100,7 +104,8 @@
     "loadingLog": "Loading log...",
     "loadingArtifact": "Loading artifact...",
     "truncatedBanner": "Log exceeds 512 KB. Showing tail output only ({bytes} bytes total).",
-    "exitCode": "exit {code}"
+    "exitCode": "exit {code}",
+    "copyFailed": "Copy failed"
   },
   "newProject": {
     "title": "Create Local Workspace Project",
@@ -120,5 +125,57 @@
     "cancel": "Cancel",
     "create": "Create Project",
     "creating": "Creating..."
+  },
+  "console": {
+    "overview": "Overview",
+    "actions": "Actions",
+    "projects": "Projects",
+    "artifacts": "Artifacts",
+    "cli": "Integration & CLI",
+    "settings": "Settings",
+    "toggle": "Toggle sidebar",
+    "workspace": "Local workspace",
+    "history": "Run history",
+    "status": "Status",
+    "steps": "All steps",
+    "empty": "No artifacts in this run",
+    "guide": "Create a project first. Run these commands from the app root, replacing sample with the project slug and using a unique --run per run.",
+    "source": "Source"
+  },
+  "otty": {
+    "tab": "Terminal",
+    "live": "Live",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "offline": "Offline",
+    "missing": "Otty pane or tab not found",
+    "copy": "Copy screen",
+    "focus": "Focus Otty",
+    "focusFailed": "Focus failed. Check that Otty is running.",
+    "stale": "Disconnected. Showing the last received screen."
+  },
+  "session": {
+    "history": "Session history",
+    "liveTerminal": "Live terminal",
+    "viewSwitch": "Switch terminal view",
+    "copyId": "Copy session ID",
+    "refresh": "Refresh session history",
+    "entries": "{count} entries",
+    "truncated": "Long session: showing the latest {shown} of {total} entries.",
+    "loading": "Loading session history",
+    "notFound": "Session transcript not found",
+    "notFoundHint": "No {kind} transcript for this session was found on this machine. It may have been removed.",
+    "loadFailed": "Could not load session history",
+    "loadFailedHint": "Check that the local viewer server is running, then retry.",
+    "empty": "Session transcript is empty",
+    "emptyHint": "This session has no conversation or tool entries to show yet.",
+    "roleUser": "User",
+    "roleAssistant": "Assistant",
+    "roleTool": "Tool",
+    "roleResult": "Result",
+    "showMore": "Show full output",
+    "showLess": "Collapse",
+    "fallbackMissing": "The Otty pane is closed or missing. Switched to session history.",
+    "fallbackOffline": "The live terminal is unavailable. Switched to session history."
   }
 }

@@ -37,6 +37,8 @@
     "actions": "操作"
   },
   "status": {
+    "ready": "已就绪",
+    "service": "常驻服务",
     "all": "全部",
     "queued": "排队中",
     "pending": "待执行",
@@ -71,7 +73,7 @@
     "stepsProgress": "{passed}/{total} 步骤"
   },
   "detail": {
-    "selectPrompt": "从左侧选择一条流水线运行记录查看阶段状态与构建日志",
+    "selectPrompt": "请从运行记录中选择一次运行",
     "pipelineStages": "阶段流水线",
     "stepsTitle": "步骤执行日志",
     "expandAll": "全部展开",
@@ -84,7 +86,9 @@
     "updatedAt": "更新于",
     "noSummary": "未填写阶段摘要",
     "noSteps": "该运行记录尚未写入任何步骤。",
-    "cliHintTitle": "通过 CLI 写入真实本地运行"
+    "cliHintTitle": "通过 CLI 写入真实本地运行",
+    "stageProgress": "已完成 {completed}/{total} 个阶段",
+    "toggleStages": "展开或收起阶段列表"
   },
   "step": {
     "logsTab": "日志",
@@ -100,7 +104,8 @@
     "loadingLog": "正在加载日志...",
     "loadingArtifact": "正在加载产物...",
     "truncatedBanner": "日志超过 512 KB，当前仅展示末尾内容（总计 {bytes} 字节）。",
-    "exitCode": "exit {code}"
+    "exitCode": "exit {code}",
+    "copyFailed": "复制失败"
   },
   "newProject": {
     "title": "新建本地工作区项目",
@@ -120,5 +125,57 @@
     "cancel": "取消",
     "create": "创建项目",
     "creating": "创建中..."
+  },
+  "console": {
+    "overview": "总览",
+    "actions": "Actions 流水线",
+    "projects": "项目管理",
+    "artifacts": "产物浏览",
+    "cli": "接入规范与 CLI",
+    "settings": "设置",
+    "toggle": "切换侧边栏",
+    "workspace": "本地工作区",
+    "history": "运行记录",
+    "status": "状态",
+    "steps": "全部步骤",
+    "empty": "当前运行暂无产物",
+    "guide": "先在项目管理中新建项目，再在本应用根目录执行以下命令。将 sample 替换为项目标识，每次运行使用不同的 --run。",
+    "source": "来源"
+  },
+  "otty": {
+    "tab": "终端",
+    "live": "实时",
+    "connecting": "连接中",
+    "connected": "已连接",
+    "offline": "已离线",
+    "missing": "未找到 Otty 窗格或标签页",
+    "copy": "复制当前画面",
+    "focus": "聚焦 Otty",
+    "focusFailed": "聚焦失败，请确认 Otty 正在运行。",
+    "stale": "连接已中断，当前显示最后收到的画面。"
+  },
+  "session": {
+    "history": "历史会话",
+    "liveTerminal": "实时终端",
+    "viewSwitch": "切换终端视图",
+    "copyId": "复制会话 ID",
+    "refresh": "刷新历史会话",
+    "entries": "{count} 条记录",
+    "truncated": "会话较长，仅显示最近 {shown} / {total} 条记录。",
+    "loading": "正在加载历史会话",
+    "notFound": "未找到会话记录",
+    "notFoundHint": "本机没有找到这个 {kind} 会话的记录文件，可能已被清理。",
+    "loadFailed": "历史会话加载失败",
+    "loadFailedHint": "请确认本地看板服务正在运行后重试。",
+    "empty": "会话记录为空",
+    "emptyHint": "这个会话还没有可显示的对话或工具记录。",
+    "roleUser": "用户",
+    "roleAssistant": "助手",
+    "roleTool": "工具",
+    "roleResult": "结果",
+    "showMore": "展开完整内容",
+    "showLess": "收起",
+    "fallbackMissing": "Otty 窗格已关闭或不存在，已自动切换到历史会话。",
+    "fallbackOffline": "实时终端连接不可用，已自动切换到历史会话。"
   }
 }
