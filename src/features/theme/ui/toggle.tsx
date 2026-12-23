@@ -4,6 +4,7 @@ import { Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { flushSync } from 'react-dom'
 import { cn } from '@/shared/lib/cn'
+import { Button } from '@/shared/ui/button'
 import './view-transition.css'
 
 interface ThemeToggleProps {
@@ -31,20 +32,22 @@ export function ThemeToggle({ strokeWidth = 2, className }: ThemeToggleProps) {
   }
 
   return (
-    <button
+    <Button
+      size='icon'
+      variant='ghost'
       type='button'
       onClick={toggleTheme}
       className={cn('cursor-pointer', className)}
       aria-label='Toggle theme'
     >
       <Sun
-        className={cn('size-6 dark:hidden', className)}
+        className={cn('size-4 dark:hidden', className)}
         strokeWidth={strokeWidth}
       />
       <Moon
-        className={cn('hidden size-6 dark:block', className)}
+        className={cn('hidden size-4 dark:block', className)}
         strokeWidth={strokeWidth}
       />
-    </button>
+    </Button>
   )
 }

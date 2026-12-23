@@ -1,14 +1,24 @@
 'use client'
 
-import { Command } from 'cmdk'
+import { Languages, SunMoon, Workflow } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { usePathname, useRouter } from '@/shared/i18n/navigation'
-import './command-menu.css'
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+  CommandShortcut,
+} from '@/shared/ui/command'
 
-const pages = [{ href: '/', label: 'home', icon: '🏠' }] as const
+const pages = [{ href: '/', label: 'home' }] as const
 
 export function CommandMenu() {
   const [open, setOpen] = useState(false)
@@ -66,64 +76,41 @@ export function CommandMenu() {
     close()
   }
 
-  if (!open) return null
-
   return (
-    <div className='command-menu-layer'>
-      <button
-        aria-label={t('close')}
-        className='command-menu-overlay'
-        onClick={close}
-        type='button'
-      />
-      <div className='command-menu-content'>
-        <div className='command-menu raycast'>
-          <Command label={t('placeholder')}>
-            <Command.Input placeholder={t('placeholder')} ref={inputRef} />
-            <Command.List>
-              <Command.Empty>{t('empty')}</Command.Empty>
-              <Command.Group heading={t('suggestions')}>
-                <Command.Item onSelect={toggleTheme}>
-                  <span>🌓</span>
-                  {resolvedTheme === 'dark'
-                    ? t('toggleLight')
-                    : t('toggleDark')}
-                  <span className='raycast-meta'>{t('command')}</span>
-                </Command.Item>
-                <Command.Item onSelect={switchLanguage}>
-                  <span>🌐</span>
-                  {t('switchTo', { language: language(nextLocale) })}
-                  <span className='raycast-meta'>{t('command')}</span>
-                </Command.Item>
-              </Command.Group>
-              <Command.Separator />
-              <Command.Group heading={t('pages')}>
-                {pages.map((page) => (
-                  <Command.Item
-                    key={page.href}
-                    onSelect={() => goTo(page.href)}
-                  >
-                    <span>{page.icon}</span>
-                    {t(page.label)}
-                    <span className='raycast-meta'>{t('page')}</span>
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            </Command.List>
-            <div className='raycast-footer'>
-              <div className='raycast-footer-left'>
-                <span>{t('open')}</span>
-                <kbd>↵</kbd>
-              </div>
-              <div className='raycast-footer-right'>
-                <span>{t('actions')}</span>
-                <kbd>⌘</kbd>
-                <kbd>K</kbd>
-              </div>
-            </div>
-          </Command>
-        </div>
-      </div>
-    </div>
+    <CommandDialog
+      open={open}
+      onOpenChange={setOpen}
+      title={t('hint')}
+      description={t('placeholder')}
+    >
+      <Command label={t('placeholder')}>
+        <CommandInput placeholder={t('placeholder')} ref={inputRef} />
+        <CommandList>
+          <CommandEmpty>{t('empty')}</CommandEmpty>
+          <CommandGroup heading={t('suggestions')}>
+            <CommandItem onSelect={toggleTheme}>
+              <SunMoon />
+              {resolvedTheme === 'dark' ? t('toggleLight') : t('toggleDark')}
+              <CommandShortcut>{t('command')}</CommandShortcut>
+            </CommandItem>
+            <CommandItem onSelect={switchLanguage}>
+              <Languages />
+              {t('switchTo', { language: language(nextLocale) })}
+              <CommandShortcut>{t('command')}</CommandShortcut>
+            </CommandItem>
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading={t('pages')}>
+            {pages.map((page) => (
+              <CommandItem key={page.href} onSelect={() => goTo(page.href)}>
+                <Workflow />
+                {t(page.label)}
+                <CommandShortcut>{t('page')}</CommandShortcut>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </CommandDialog>
   )
 }

@@ -1,13 +1,24 @@
 'use client'
 
-import { FolderPlus, X } from 'lucide-react'
+import { FolderPlus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type FormEvent, useState } from 'react'
 import {
   createProjectRequest,
   type WorkspaceProject,
 } from '@/entities/workflow'
+import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog'
+import { Field, FieldGroup, FieldLabel } from '@/shared/ui/field'
+import { Input } from '@/shared/ui/input'
 
 interface NewProjectDialogProps {
   open: boolean
@@ -31,8 +42,6 @@ export function NewProjectDialog({
   const [stagesInput, setStagesInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  if (!open) return null
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -69,124 +78,105 @@ export function NewProjectDialog({
   }
 
   return (
-    <div
-      className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs'
-      role='dialog'
-      aria-modal='true'
-      aria-labelledby='new-project-title'
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
     >
-      <div className='border-border bg-card w-full max-w-lg rounded-xl border shadow-2xl'>
-        <div className='border-border flex items-center justify-between border-b px-5 py-3.5'>
-          <div className='flex items-center gap-2'>
-            <FolderPlus className='text-primary size-4' />
-            <h2
-              id='new-project-title'
-              className='text-foreground text-sm font-semibold'
-            >
-              {t('title')}
-            </h2>
-          </div>
-          <button
-            type='button'
-            onClick={onClose}
-            className='text-muted-foreground hover:bg-muted hover:text-foreground rounded-md p-1 transition-colors'
-            aria-label={t('cancel')}
-          >
-            <X className='size-4' />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className='space-y-3.5 px-5 py-4'>
-          <p className='text-muted-foreground text-xs leading-relaxed'>
-            {t('description')}
-          </p>
-          <div className='border-border bg-muted/40 text-muted-foreground rounded-md border px-2.5 py-1.5 font-mono text-[11px]'>
-            {workspaceDir}/projects/
-          </div>
-
-          <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
-            <label className='block space-y-1'>
-              <span className='text-foreground text-xs font-medium'>
-                {t('slugLabel')} *
-              </span>
-              <input
-                required
-                value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                placeholder={t('slugPlaceholder')}
-                pattern='[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}'
-                className='border-input bg-background focus:border-ring w-full rounded-md border px-2.5 py-1.5 font-mono text-xs outline-none'
-              />
-            </label>
-            <label className='block space-y-1'>
-              <span className='text-foreground text-xs font-medium'>
-                {t('nameLabel')}
-              </span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t('namePlaceholder')}
-                className='border-input bg-background focus:border-ring w-full rounded-md border px-2.5 py-1.5 text-xs outline-none'
-              />
-            </label>
-          </div>
-
-          <label className='block space-y-1'>
-            <span className='text-foreground text-xs font-medium'>
-              {t('descLabel')}
-            </span>
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('descPlaceholder')}
-              className='border-input bg-background focus:border-ring w-full rounded-md border px-2.5 py-1.5 text-xs outline-none'
-            />
-          </label>
-
-          <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
-            <label className='block space-y-1 sm:col-span-2'>
-              <span className='text-foreground text-xs font-medium'>
-                {t('repoPathLabel')}
-              </span>
-              <input
-                value={repoPath}
-                onChange={(e) => setRepoPath(e.target.value)}
-                placeholder={t('repoPathPlaceholder')}
-                className='border-input bg-background focus:border-ring w-full rounded-md border px-2.5 py-1.5 font-mono text-xs outline-none'
-              />
-            </label>
-            <label className='block space-y-1'>
-              <span className='text-foreground text-xs font-medium'>
-                {t('branchLabel')}
-              </span>
-              <input
-                value={defaultBranch}
-                onChange={(e) => setDefaultBranch(e.target.value)}
-                placeholder={t('branchPlaceholder')}
-                className='border-input bg-background focus:border-ring w-full rounded-md border px-2.5 py-1.5 font-mono text-xs outline-none'
-              />
-            </label>
-          </div>
-
-          <label className='block space-y-1'>
-            <span className='text-foreground text-xs font-medium'>
-              {t('stagesLabel')}
-            </span>
-            <input
-              value={stagesInput}
-              onChange={(e) => setStagesInput(e.target.value)}
-              placeholder={t('stagesPlaceholder')}
-              className='border-input bg-background focus:border-ring w-full rounded-md border px-2.5 py-1.5 font-mono text-xs outline-none'
-            />
-          </label>
-
-          {error ? (
-            <div className='rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400'>
-              {error}
+      <DialogContent className='max-h-[90svh] overflow-y-auto sm:max-w-xl'>
+        <DialogHeader>
+          <DialogTitle className='flex items-center gap-2'>
+            <FolderPlus size={17} />
+            {t('title')}
+          </DialogTitle>
+          <DialogDescription>{t.raw('description')}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className='flex flex-col gap-5'>
+          <FieldGroup className='gap-4'>
+            <div className='border-border bg-muted/40 text-muted-foreground rounded-md border px-2.5 py-1.5 font-mono text-[11px] break-all'>
+              {workspaceDir}/projects/
             </div>
-          ) : null}
 
-          <div className='flex items-center justify-end gap-2 pt-2'>
+            <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+              <Field>
+                <FieldLabel htmlFor='project-slug'>
+                  {t('slugLabel')} *
+                </FieldLabel>
+                <Input
+                  id='project-slug'
+                  required
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  placeholder={t('slugPlaceholder')}
+                  pattern='[a-zA-Z0-9][a-zA-Z0-9._\-]{0,95}'
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor='project-name'>{t('nameLabel')}</FieldLabel>
+                <Input
+                  id='project-name'
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t('namePlaceholder')}
+                />
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor='project-desc'>{t('descLabel')}</FieldLabel>
+              <Input
+                id='project-desc'
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={t('descPlaceholder')}
+              />
+            </Field>
+
+            <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
+              <Field className='sm:col-span-2'>
+                <FieldLabel htmlFor='project-repoPath'>
+                  {t('repoPathLabel')}
+                </FieldLabel>
+                <Input
+                  id='project-repoPath'
+                  value={repoPath}
+                  onChange={(e) => setRepoPath(e.target.value)}
+                  placeholder={t('repoPathPlaceholder')}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor='project-branch'>
+                  {t('branchLabel')}
+                </FieldLabel>
+                <Input
+                  id='project-branch'
+                  value={defaultBranch}
+                  onChange={(e) => setDefaultBranch(e.target.value)}
+                  placeholder={t('branchPlaceholder')}
+                />
+              </Field>
+            </div>
+
+            <Field>
+              <FieldLabel htmlFor='project-stages'>
+                {t('stagesLabel')}
+              </FieldLabel>
+              <Input
+                id='project-stages'
+                value={stagesInput}
+                onChange={(e) => setStagesInput(e.target.value)}
+                placeholder={t('stagesPlaceholder')}
+              />
+            </Field>
+          </FieldGroup>
+          {error && (
+            <Alert variant='destructive'>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            {' '}
             <Button type='button' variant='ghost' size='sm' onClick={onClose}>
               {t('cancel')}
             </Button>
@@ -197,9 +187,9 @@ export function NewProjectDialog({
             >
               {submitting ? t('creating') : t('create')}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
