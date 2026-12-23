@@ -13,6 +13,48 @@ export type StepStatus =
   | 'blocked'
   | 'skipped'
 export type WorkspaceSource = 'local' | 'demo'
+export type AgentSessionKind = 'codex' | 'grok'
+
+/**
+ * Persistent link from a step to the coding-agent session that ran it.
+ * Unlike Otty pane ids, the session transcript stays on disk after the terminal closes.
+ */
+export interface AgentSessionRef {
+  kind: AgentSessionKind
+  id: string
+  cwd?: string
+  boundAt?: string
+}
+
+export type AgentSessionEntryRole =
+  | 'user'
+  | 'assistant'
+  | 'tool_call'
+  | 'tool_result'
+
+export interface AgentSessionEntry {
+  role: AgentSessionEntryRole
+  timestamp: string | null
+  text: string
+  name?: string
+  callId?: string
+  status?: string
+}
+
+export interface AgentSessionHistory {
+  kind: AgentSessionKind
+  id: string
+  found: boolean
+  file: string | null
+  size: number | null
+  modifiedAt: string | null
+  cwd: string | null
+  title: string | null
+  startedAt: string | null
+  entries: AgentSessionEntry[]
+  totalEntries: number
+  truncated: boolean
+}
 
 export interface StageDefinition {
   key: string
@@ -36,6 +78,7 @@ export interface WorkspaceProject extends ProjectConfig {
   source: WorkspaceSource
   runCount: number
   latestRunStatus: RunStatus | null
+  latestRunServing?: boolean
   latestRunAt: string | null
 }
 
@@ -45,7 +88,11 @@ export interface WorkflowArtifactRef {
   kind: 'markdown' | 'diff' | 'text'
 }
 
+export type StepKind = 'task' | 'service'
+
 export interface WorkflowStep {
+  /** Explicit values override legacy Otty inference. Running services count as ready. */
+  kind?: StepKind
   id: string
   stage: string
   stageLabel?: string
@@ -58,11 +105,15 @@ export interface WorkflowStep {
   exitCode?: number | null
   commitRange?: string | null
   summary?: string | null
+  ottyPaneId?: string | null
+  ottyTabId?: string | null
+  agentSession?: AgentSessionRef | null
   logFile?: string | null
   artifacts: WorkflowArtifactRef[]
 }
 
 export interface PipelineStageNode {
+  kind?: StepKind
   key: string
   label: string
   description?: string
@@ -75,6 +126,8 @@ export interface PipelineStageNode {
 }
 
 export interface WorkflowRunSummary {
+  /** A running run has no unfinished work beyond its ready services. */
+  serving?: boolean
   id: string
   projectKey: string
   projectId: string

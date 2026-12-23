@@ -11,17 +11,31 @@ import {
   XCircle,
 } from 'lucide-react'
 import { cn } from '@/shared/lib/cn'
+import { Badge } from '@/shared/ui/badge'
 import type { RunStatus, StepStatus } from '../model/types'
 
 type AnyStatus = RunStatus | StepStatus
 
 export function StatusIcon({
   status,
+  serving,
   className,
 }: {
   status: AnyStatus
+  serving?: boolean
   className?: string
 }) {
+  if (serving && (status === 'running' || status === 'pass')) {
+    return (
+      <span
+        aria-hidden='true'
+        data-service='true'
+        className={cn('grid size-4 shrink-0 place-items-center', className)}
+      >
+        <span className='size-2 rounded-full bg-emerald-500' />
+      </span>
+    )
+  }
   switch (status) {
     case 'pass':
       return (
@@ -86,23 +100,26 @@ const BADGE_STYLES: Record<AnyStatus, string> = {
 
 export function StatusBadge({
   status,
+  serving,
   label,
   className,
 }: {
   status: AnyStatus
+  serving?: boolean
   label: string
   className?: string
 }) {
   return (
-    <span
+    <Badge
+      variant='outline'
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium',
-        BADGE_STYLES[status],
+        BADGE_STYLES[serving ? 'pass' : status],
         className,
       )}
     >
-      <StatusIcon status={status} className='size-3.5' />
+      <StatusIcon serving={serving} status={status} className='size-3.5' />
       <span>{label}</span>
-    </span>
+    </Badge>
   )
 }

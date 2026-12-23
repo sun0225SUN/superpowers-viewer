@@ -1,9 +1,12 @@
 import { computeDurationMs } from '@/shared/lib/format'
 import type {
+  AgentSessionKind,
+  AgentSessionRef,
   PipelineStageNode,
   ProjectConfig,
   RunStatus,
   StageDefinition,
+  StepKind,
   StepStatus,
   WorkflowArtifactRef,
   WorkflowRun,
@@ -135,6 +138,86 @@ function parseArtifacts(raw: unknown): WorkflowArtifactRef[] {
   return artifacts
 }
 
+export function isPaneId(value: unknown): value is string {
+  return typeof value === 'string' && /^p_[A-Za-z0-9_]+$/.test(value)
+}
+export function isTabId(value: unknown): value is string {
+  return typeof value === 'string' && /^t_[A-Za-z0-9_]+$/.test(value)
+}
+
+export const AGENT_SESSION_KINDS: readonly AgentSessionKind[] = [
+  'codex',
+  'grok',
+]
+export const AGENT_SESSION_ID_REGEX = /^[0-9a-fA-F-]{8,64}$/
+
+export function isAgentSessionKind(value: unknown): value is AgentSessionKind {
+  return (
+    typeof value === 'string' &&
+    (AGENT_SESSION_KINDS as readonly string[]).includes(value)
+  )
+}
+
+export function isAgentSessionId(value: unknown): value is string {
+  return typeof value === 'string' && AGENT_SESSION_ID_REGEX.test(value)
+}
+
+/** Parses step.agentSession; invalid or unknown values are dropped. */
+export function parseAgentSession(raw: unknown): AgentSessionRef | null {
+  const rec = asRecord(raw)
+  if (!rec) return null
+  const kind =
+    typeof rec.kind === 'string' ? rec.kind.trim().toLowerCase() : rec.kind
+  const id = typeof rec.id === 'string' ? rec.id.trim() : rec.id
+  if (!isAgentSessionKind(kind) || !isAgentSessionId(id)) return null
+  const cwd = asString(rec.cwd)
+  const boundAt = asString(rec.boundAt)
+  return {
+    kind,
+    id,
+    ...(cwd ? { cwd } : {}),
+    ...(boundAt ? { boundAt } : {}),
+  }
+}
+
+function stepKind(
+  rec: Record<string, unknown>,
+  paneId: string | undefined,
+  status: StepStatus,
+): StepKind {
+  if (rec.kind === 'task' || rec.kind === 'service') return rec.kind
+  if (!isPaneId(paneId) || asString(rec.tool)?.toLowerCase() !== 'otty')
+    return 'task'
+  // Older Otty steps can also be one-shot jobs that mention a server.
+  const title = asString(rec.title) ?? ''
+  if (
+    rec.agentSession ||
+    /构建|测试|编码|修复|审查|校验|编译|\b(?:build|tests?|testing|lint|verify|codex|grok|vitest|tsc|fix|review)\b/i.test(
+      title,
+    )
+  )
+    return 'task'
+  const text = [title, asString(rec.summary), asString(rec.description)].join(
+    ' ',
+  )
+  const persistent =
+    /常驻|持续运行|开发服务|\b(?:dev(?:elopment)?[ -]server|(?:bun|npm|pnpm|yarn) (?:run )?dev|next dev|vite dev)\b/i.test(
+      text,
+    )
+  return persistent || status === 'running' ? 'service' : 'task'
+}
+
+export function isLiveService(item: { kind?: StepKind; status: StepStatus }) {
+  return (
+    item.kind === 'service' &&
+    (item.status === 'running' || item.status === 'pass')
+  )
+}
+
+function isComplete(step: WorkflowStep) {
+  return step.status === 'pass' || isLiveService(step)
+}
+
 function parseStep(raw: unknown, index: number): WorkflowStep | null {
   const rec = asRecord(raw)
   if (!rec) return null
@@ -147,15 +230,17 @@ function parseStep(raw: unknown, index: number): WorkflowStep | null {
       : 'pending'
   const startedAt = asString(rec.startedAt) ?? null
   const endedAt = asString(rec.endedAt) ?? null
-  const durationMs = computeDurationMs(
-    startedAt,
-    endedAt,
-    asNumber(rec.durationMs) ?? null,
-  )
-
+  const paneId = asString(rec.ottyPaneId)
+  const kind = stepKind(rec, paneId, status)
+  const durationMs =
+    kind === 'service' && !endedAt
+      ? null
+      : computeDurationMs(startedAt, endedAt, asNumber(rec.durationMs) ?? null)
+  const tabId = asString(rec.ottyTabId)
   return {
     id,
     stage,
+    kind,
     stageLabel: asString(rec.stageLabel),
     title: asString(rec.title) ?? id,
     tool: asString(rec.tool),
@@ -166,6 +251,9 @@ function parseStep(raw: unknown, index: number): WorkflowStep | null {
     exitCode: asNumber(rec.exitCode) ?? null,
     commitRange: asString(rec.commitRange) ?? null,
     summary: asString(rec.summary) ?? null,
+    ottyPaneId: isPaneId(paneId) ? paneId : null,
+    ottyTabId: isTabId(tabId) ? tabId : null,
+    agentSession: parseAgentSession(rec.agentSession),
     logFile: asString(rec.logFile) ?? null,
     artifacts: parseArtifacts(rec.artifacts),
   }
@@ -185,10 +273,15 @@ function aggregateStageStatus(steps: WorkflowStep[]): StepStatus {
   if (steps.length === 0) return 'pending'
   if (steps.some((s) => s.status === 'fail')) return 'fail'
   if (steps.some((s) => s.status === 'blocked')) return 'blocked'
-  if (steps.some((s) => s.status === 'running')) return 'running'
+  if (steps.some((s) => s.status === 'running' && !isLiveService(s)))
+    return 'running'
+  if (
+    steps.every((s) => s.kind === 'service') &&
+    steps.some((s) => s.status === 'running')
+  )
+    return 'running'
   if (steps.every((s) => s.status === 'skipped')) return 'skipped'
-  if (steps.every((s) => s.status === 'pass' || s.status === 'skipped'))
-    return 'pass'
+  if (steps.every((s) => isComplete(s) || s.status === 'skipped')) return 'pass'
   return 'pending'
 }
 
@@ -260,11 +353,15 @@ export function buildPipelineStages(
       key,
       label,
       description: def?.description,
+      kind:
+        stageSteps.length && stageSteps.every((s) => s.kind === 'service')
+          ? 'service'
+          : 'task',
       status: aggregateStageStatus(stageSteps),
       stepIds: stageSteps.map((s) => s.id),
       tools,
       durationMs: totalDuration,
-      passedCount: stageSteps.filter((s) => s.status === 'pass').length,
+      passedCount: stageSteps.filter(isComplete).length,
       totalCount: stageSteps.length,
     }
   })
@@ -329,11 +426,18 @@ export function parseStatusJson(
     (status === 'running' || status === 'queued'
       ? null
       : (steps.at(-1)?.endedAt ?? null))
-  const durationMs = computeDurationMs(
-    startedAt,
-    endedAt,
-    asNumber(parsed.durationMs) ?? null,
-  )
+  const onlyServicesActive =
+    steps.some(isLiveService) &&
+    steps.every((step) => isComplete(step) || step.status === 'skipped')
+  const serving = status === 'running' && onlyServicesActive
+  const durationMs =
+    !endedAt && onlyServicesActive
+      ? null
+      : computeDurationMs(
+          startedAt,
+          endedAt,
+          asNumber(parsed.durationMs) ?? null,
+        )
 
   const runStageDefs = parseStageDefinitions(parsed.stages)
   const stages = buildPipelineStages(
@@ -360,6 +464,7 @@ export function parseStatusJson(
     commitRange: asString(parsed.commitRange) ?? null,
     trigger: asString(parsed.trigger) ?? null,
     actor: asString(parsed.actor) ?? null,
+    ...(serving ? { serving } : {}),
     status,
     startedAt,
     endedAt,
@@ -367,9 +472,11 @@ export function parseStatusJson(
     summary: asString(parsed.summary) ?? null,
     tags,
     stepCount: steps.length,
-    passedStepCount: steps.filter((s) => s.status === 'pass').length,
+    passedStepCount: steps.filter(isComplete).length,
     failedStepCount: steps.filter((s) => s.status === 'fail').length,
-    runningStepCount: steps.filter((s) => s.status === 'running').length,
+    runningStepCount: steps.filter(
+      (s) => s.status === 'running' && !isLiveService(s),
+    ).length,
     blockedStepCount: steps.filter((s) => s.status === 'blocked').length,
     updatedAt: endedAt ?? startedAt ?? ctx.mtimeIso,
     stages,

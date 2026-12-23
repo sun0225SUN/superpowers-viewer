@@ -141,6 +141,7 @@ function scanSourceProjects(source: WorkspaceSource): {
       source,
       runCount: runs.length,
       latestRunStatus: runs[0]?.status ?? null,
+      ...(runs[0]?.serving ? { latestRunServing: true } : {}),
       latestRunAt: runs[0]?.updatedAt ?? null,
     })
   }
