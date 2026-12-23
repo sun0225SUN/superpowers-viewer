@@ -60,7 +60,7 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: #666;
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -72,7 +72,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -84,9 +84,9 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: #000;
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
+  --card: #0a0a0a;
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
@@ -99,7 +99,7 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
+  --border: #242424;
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.87 0 0);
@@ -107,7 +107,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
+  --sidebar: #0a0a0a;
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -129,5 +129,137 @@
   }
   .dark body {
     background-color: transparent;
+  }
+}
+
+@layer base {
+  button:enabled {
+    cursor: pointer;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+}
+
+:root {
+  --motion-quick: 120ms;
+  --motion-enter: 190ms;
+  --motion-layout: 220ms;
+  --motion-step: 26ms;
+  --motion-pulse: 2.4s;
+  --motion-flow: 850ms;
+  --motion-shimmer: 1.65s;
+  --ease-console: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-layout: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes console-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes console-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes live-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--color-emerald-500) 15%, transparent);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+[data-slot="skeleton"] {
+  background-image: linear-gradient(
+    105deg,
+    transparent 38%,
+    color-mix(in srgb, var(--foreground) 6%, transparent) 50%,
+    transparent 62%
+  );
+  background-size: 210% 100%;
+  animation: shimmer var(--motion-shimmer) ease-in-out infinite;
+}
+[data-slot="empty"],
+.run-detail {
+  animation: console-enter var(--motion-enter) var(--ease-console) backwards;
+}
+.live-indicator {
+  animation: live-breathe var(--motion-pulse) ease-in-out infinite;
+}
+:is(button, [role="switch"], [role="combobox"], [tabindex="0"]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--foreground) 60%, transparent);
+  outline-offset: 2px;
+}
+[data-slot="select-trigger"],
+[data-slot="tabs-trigger"],
+[data-slot="select-item"],
+[data-slot="button"] {
+  transition-duration: var(--motion-quick);
+  transition-timing-function: var(--ease-console);
+}
+[data-slot="select-trigger"] > svg {
+  transition: rotate var(--motion-enter) var(--ease-console);
+}
+[data-slot="select-trigger"][aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+[data-slot="select-trigger"]:hover {
+  border-color: var(--ring);
+}
+[data-slot="select-trigger"]:active {
+  background-color: var(--muted);
+}
+[data-run] {
+  position: relative;
+  transition-property: background-color, border-color, box-shadow;
+  animation: console-fade var(--motion-quick) ease-out;
+}
+[data-run]::before {
+  content: "";
+  position: absolute;
+  inset: 12px auto 12px -1px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--foreground);
+  opacity: 0;
+  transform: scaleY(0.35);
+  transition:
+    transform var(--motion-enter) var(--ease-console),
+    opacity var(--motion-quick);
+}
+[data-run]:hover {
+  background: color-mix(in srgb, var(--foreground) 4%, var(--sidebar));
+}
+[data-run][aria-current="true"]::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    /* biome-ignore lint/complexity/noImportantStyles: Reduced motion must override component animations and utility classes. */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: Disable transitions regardless of selector specificity. */
+    transition: none !important;
+    scroll-behavior: auto;
   }
 }

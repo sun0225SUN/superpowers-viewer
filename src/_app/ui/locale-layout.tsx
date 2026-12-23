@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { CommandMenu } from '@/features/command-menu'
 import { cn } from '@/shared/lib/cn'
+import { TooltipProvider } from '@/shared/ui/tooltip'
 import { UmamiAnalytics } from '../analytics/umami'
 import { ThemeProvider } from '../providers/theme-provider'
 import '../styles/globals.css'
@@ -28,8 +29,10 @@ export async function LocaleLayout({ children }: { children: ReactNode }) {
       <body className='bg-background text-foreground flex min-h-full flex-col'>
         <NextIntlClientProvider>
           <ThemeProvider>
-            {children}
-            <CommandMenu />
+            <TooltipProvider delay={350}>
+              {children}
+              <CommandMenu />
+            </TooltipProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
         <UmamiAnalytics />
